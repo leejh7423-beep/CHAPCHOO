@@ -1,5 +1,5 @@
-package com.ljh.formydog.data
-//asdsad
+package com.ljh.formydog
+
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -67,7 +67,6 @@ class WalkTrackingService : Service() {
         override fun onLocationResult(result: LocationResult) {
             for (location in result.locations) {
 
-                // 정확도가 20m보다 나쁘면 제외
                 if (location.accuracy > 20f) continue
 
                 val previous = previousLocation
@@ -75,7 +74,6 @@ class WalkTrackingService : Service() {
                 if (previous != null) {
                     val distance = previous.distanceTo(location)
 
-                    // 1m 미만의 이동은 제외
                     if (distance >= 1f) {
                         totalDistance += distance
                     }
@@ -108,24 +106,15 @@ class WalkTrackingService : Service() {
     ): Int {
 
         when (intent?.action) {
-
-            ACTION_START -> {
-                startTracking(intent)
-            }
-
-            ACTION_PAUSE -> {
-                pauseTracking()
-            }
-
-            ACTION_STOP -> {
-                stopTracking()
-            }
+            ACTION_START -> startTracking(intent)
+            ACTION_PAUSE -> pauseTracking()
+            ACTION_STOP -> stopTracking()
         }
 
         return START_NOT_STICKY
     }
 
-    // 산책 시작 또는 재개
+    // 산책 시작 및 재개
     private fun startTracking(intent: Intent) {
 
         elapsedWalkTime =
@@ -134,8 +123,7 @@ class WalkTrackingService : Service() {
         totalDistance =
             intent.getFloatExtra(EXTRA_DISTANCE, totalDistance)
 
-        trackingStartTime =
-            SystemClock.elapsedRealtime()
+        trackingStartTime = SystemClock.elapsedRealtime()
 
         val savedStartTime =
             intent.getLongExtra(EXTRA_START_TIME, 0L)
@@ -159,7 +147,7 @@ class WalkTrackingService : Service() {
         handler.post(timerRunnable)
     }
 
-    // GPS 위치 측정 시작
+    // GPS 위치 측정
     private fun startLocationUpdates() {
 
         val hasFineLocation =
@@ -214,7 +202,6 @@ class WalkTrackingService : Service() {
         previousLocation = null
 
         saveTrackingData(elapsedWalkTime, totalDistance)
-
         sendTrackingUpdate(elapsedWalkTime, totalDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -237,7 +224,6 @@ class WalkTrackingService : Service() {
         previousLocation = null
 
         saveTrackingData(elapsedWalkTime, totalDistance)
-
         sendTrackingUpdate(elapsedWalkTime, totalDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -251,23 +237,25 @@ class WalkTrackingService : Service() {
         startTime: Long? = null
     ) {
 
-        val preferences =
-            getSharedPreferences(PREF_NAME, MODE_PRIVATE)
+        val prefs = getSharedPreferences(
+            PREF_NAME,
+            MODE_PRIVATE
+        )
 
-        val editor = preferences.edit()
+        prefs.edit().apply {
+            putLong(KEY_ELAPSED_TIME, elapsedTime)
+            putFloat(KEY_DISTANCE, distance)
+            putBoolean(KEY_IS_WALKING, trackingStartTime != 0L)
 
-        editor.putLong(KEY_ELAPSED_TIME, elapsedTime)
-        editor.putFloat(KEY_DISTANCE, distance)
-        editor.putBoolean(KEY_IS_WALKING, trackingStartTime != 0L)
+            if (startTime != null && startTime != 0L) {
+                putLong(KEY_START_TIME, startTime)
+            }
 
-        if (startTime != null && startTime != 0L) {
-            editor.putLong(KEY_START_TIME, startTime)
+            apply()
         }
-
-        editor.apply()
     }
 
-    // Activity 화면에 측정 결과 전달
+    // Activity에 측정 결과 전달
     private fun sendTrackingUpdate(
         elapsedTime: Long,
         distance: Float

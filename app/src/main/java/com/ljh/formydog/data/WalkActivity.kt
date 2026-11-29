@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.ljh.formydog.CalendarActivity
 import com.ljh.formydog.HomeActivity
 import com.ljh.formydog.R
+import com.ljh.formydog.WalkTrackingService
 import java.util.Calendar
 import java.util.Locale
 
