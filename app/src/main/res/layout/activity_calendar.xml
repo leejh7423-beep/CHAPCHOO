@@ -18,16 +18,17 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- 화면 제목 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="함께한 날들을 모아봐요 🐾"
+                android:text="🐾함께한 날들을 모아봐요 "
                 android:textSize="23sp"
                 android:textStyle="bold"
                 android:textColor="#344638" />
 
+            <!-- 선택한 반려견 이름 -->
             <TextView
+                android:id="@+id/txtCalendarDogName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="반려견과 함께한 산책을 기록해 보세요."
@@ -43,7 +44,6 @@
                 android:gravity="center"
                 android:layout_marginTop="20dp">
 
-                <!-- 이전 달 -->
                 <Button
                     android:id="@+id/btnPrevMonth"
                     android:layout_width="48dp"
@@ -57,7 +57,6 @@
                     android:minHeight="0dp"
                     android:padding="0dp" />
 
-                <!-- 현재 연월 -->
                 <TextView
                     android:id="@+id/txtCurrentMonth"
                     android:layout_width="0dp"
@@ -69,7 +68,6 @@
                     android:textStyle="bold"
                     android:textColor="#344638" />
 
-                <!-- 다음 달 -->
                 <Button
                     android:id="@+id/btnNextMonth"
                     android:layout_width="48dp"
@@ -120,7 +118,6 @@
                     android:textStyle="bold"
                     android:textColor="#344638" />
 
-                <!-- 사진 제목 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -130,7 +127,6 @@
                     android:textColor="#344638"
                     android:layout_marginTop="18dp" />
 
-                <!-- 사진 미리보기 -->
                 <ImageView
                     android:id="@+id/imgDiary"
                     android:layout_width="match_parent"
@@ -140,7 +136,6 @@
                     android:scaleType="centerCrop"
                     android:contentDescription="산책 사진" />
 
-                <!-- 사진 선택 버튼 -->
                 <Button
                     android:id="@+id/btnSelectPhoto"
                     android:layout_width="match_parent"
@@ -150,7 +145,6 @@
                     android:backgroundTint="#C9E5BC"
                     android:layout_marginTop="8dp" />
 
-                <!-- 메모 제목 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -160,7 +154,6 @@
                     android:textColor="#344638"
                     android:layout_marginTop="18dp" />
 
-                <!-- 메모 입력 -->
                 <EditText
                     android:id="@+id/editDiaryMemo"
                     android:layout_width="match_parent"
@@ -173,7 +166,6 @@
                     android:inputType="textMultiLine"
                     android:layout_marginTop="8dp" />
 
-                <!-- 저장 버튼 -->
                 <Button
                     android:id="@+id/btnSaveDiary"
                     android:layout_width="match_parent"
@@ -183,7 +175,6 @@
                     android:backgroundTint="#C9E5BC"
                     android:layout_marginTop="12dp" />
 
-                <!-- 삭제 버튼 -->
                 <Button
                     android:id="@+id/btnDeleteDiary"
                     android:layout_width="match_parent"
@@ -198,7 +189,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 하단 메뉴 -->
     <include layout="@layout/bottom_navigation" />
 
 </LinearLayout>
