@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFFFFF">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- 화면 제목 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="함께한 날들을 모아봐요 🐾"
+                android:textSize="23sp"
+                android:textStyle="bold"
+                android:textColor="#344638" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="반려견과 함께한 산책을 기록해 보세요."
+                android:textSize="14sp"
+                android:textColor="#888888"
+                android:layout_marginTop="6dp" />
+
+            <!-- 월 이동 영역 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginTop="20dp">
+
+                <!-- 이전 달 -->
+                <Button
+                    android:id="@+id/btnPrevMonth"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:text="◀"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp" />
+
+                <!-- 현재 연월 -->
+                <TextView
+                    android:id="@+id/txtCurrentMonth"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="2026년 11월"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638" />
+
+                <!-- 다음 달 -->
+                <Button
+                    android:id="@+id/btnNextMonth"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:text="▶"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp" />
+
+            </LinearLayout>
+
+            <!-- 요일 표시 -->
+            <GridLayout
+                android:id="@+id/weekdayGrid"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:columnCount="7"
+                android:layout_marginTop="12dp" />
+
+            <!-- 날짜 표시 -->
+            <GridLayout
+                android:id="@+id/calendarGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="7" />
+
+            <!-- 날짜별 일기 영역 -->
+            <LinearLayout
+                android:id="@+id/diaryLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp"
+                android:layout_marginTop="16dp"
+                android:background="#F1F7ED"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/txtDiaryDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="선택한 날짜"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638" />
+
+                <!-- 사진 제목 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="오늘의 산책 사진 🐶"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638"
+                    android:layout_marginTop="18dp" />
+
+                <!-- 사진 미리보기 -->
+                <ImageView
+                    android:id="@+id/imgDiary"
+                    android:layout_width="match_parent"
+                    android:layout_height="180dp"
+                    android:layout_marginTop="8dp"
+                    android:background="#DCE8D5"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="산책 사진" />
+
+                <!-- 사진 선택 버튼 -->
+                <Button
+                    android:id="@+id/btnSelectPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="사진 선택하기"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC"
+                    android:layout_marginTop="8dp" />
+
+                <!-- 메모 제목 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="오늘의 메모"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638"
+                    android:layout_marginTop="18dp" />
+
+                <!-- 메모 입력 -->
+                <EditText
+                    android:id="@+id/editDiaryMemo"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:gravity="top"
+                    android:hint="오늘 산책은 어땠나요?"
+                    android:padding="12dp"
+                    android:background="#FFFFFF"
+                    android:textSize="14sp"
+                    android:inputType="textMultiLine"
+                    android:layout_marginTop="8dp" />
+
+                <!-- 저장 버튼 -->
+                <Button
+                    android:id="@+id/btnSaveDiary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="일기 저장"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC"
+                    android:layout_marginTop="12dp" />
+
+                <!-- 삭제 버튼 -->
+                <Button
+                    android:id="@+id/btnDeleteDiary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="일기 삭제"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#B86B6B"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 하단 메뉴 -->
+    <include layout="@layout/bottom_navigation" />
+
+</LinearLayout>

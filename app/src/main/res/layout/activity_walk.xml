@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#FFFFFF">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <!-- 화면 제목 -->
+
+            <!-- 오늘의 산책 목표 카드 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="14dp"
+                android:layout_marginTop="28dp">
+
+                <!-- 카드 제목 -->
+                <TextView
+                    android:id="@+id/txtWalkDog"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🐾 오늘의 산책 목표"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="#333333" />
+
+                <!-- 하루 권장 산책 시간 -->
+                <TextView
+                    android:id="@+id/txtWalkRecommendedTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="하루 권장 산책 시간 30분"
+                    android:textSize="13sp"
+                    android:textColor="#526B4F"
+                    android:layout_marginTop="12dp" />
+
+                <!-- 오늘 산책 시간과 거리 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="12dp">
+
+                    <!-- 오늘 산책 시간 -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="오늘 산책 시간"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtWalkTodayTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00분"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="#222222"
+                            android:layout_marginTop="6dp" />
+
+                    </LinearLayout>
+
+                    <!-- 세로 구분선 -->
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="40dp"
+                        android:background="#DDDDDD" />
+
+                    <!-- 오늘 산책 거리 -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingStart="12dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="오늘 산책 거리"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtWalkTodayDistance"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00km"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="#222222"
+                            android:layout_marginTop="6dp" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+                <!-- 목표 달성률 진행 바 -->
+                <ProgressBar
+                    android:id="@+id/progressWalkToday"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="9dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="#6D9B72"
+                    android:progressBackgroundTint="#EEEEEE"
+                    android:layout_marginTop="12dp" />
+
+                <!-- 목표 달성률 -->
+                <TextView
+                    android:id="@+id/txtWalkTodayAchievement"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="오늘 목표 달성률 0%"
+                    android:textSize="11sp"
+                    android:textColor="#526B4F"
+                    android:layout_marginTop="8dp" />
+
+            </LinearLayout>
+
+            <!-- 산책 시간 및 실시간 거리 카드 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="28dp"
+                android:background="#F7F8F5"
+                android:layout_marginTop="20dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="산책 경과 시간"
+                    android:textSize="15sp"
+                    android:textColor="#777777" />
+
+                <Chronometer
+                    android:id="@+id/chronometer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="38sp"
+                    android:textStyle="bold"
+                    android:textColor="#526B4F"
+                    android:layout_marginTop="18dp" />
+
+                <TextView
+                    android:id="@+id/txtWalkDistance"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="이동 거리: 0.00 km"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:textColor="#344638"
+                    android:layout_marginTop="16dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="산책을 시작하면 시간이 측정됩니다."
+                    android:textSize="12sp"
+                    android:textColor="#999999"
+                    android:layout_marginTop="12dp" />
+
+            </LinearLayout>
+
+            <!-- 산책 시작 버튼 -->
+            <Button
+                android:id="@+id/btnStartWalk"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="산책 시작하기"
+                android:textSize="15sp"
+                android:textColor="#344638"
+                android:backgroundTint="#C9E5BC"
+                android:layout_marginTop="24dp" />
+
+            <!-- 산책 일시정지 버튼 -->
+            <Button
+                android:id="@+id/btnPauseWalk"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="산책 일시정지"
+                android:textSize="15sp"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#E6B566"
+                android:enabled="false"
+                android:layout_marginTop="10dp" />
+
+            <!-- 산책 종료 버튼 -->
+            <Button
+                android:id="@+id/btnEndWalk"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:text="산책 종료하기"
+                android:textSize="15sp"
+                android:textColor="#555555"
+                android:backgroundTint="#E8E8E8"
+                android:enabled="false"
+                android:layout_marginTop="10dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 하단 네비게이션 -->
+    <include layout="@layout/bottom_navigation" />
+
+</LinearLayout>

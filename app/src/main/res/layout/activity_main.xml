@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="포마독 - 강아지 프로필"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/editDogName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="강아지 이름 입력"
+        android:inputType="text" />
+
+    <EditText
+        android:id="@+id/editDogAge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="강아지 나이 입력"
+        android:inputType="number" />
+
+    <EditText
+        android:id="@+id/editDogWeight"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="강아지 몸무게 입력 (kg)"
+        android:inputType="numberDecimal" />
+
+    <Button
+        android:id="@+id/btnSave"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="프로필 저장" />
+
+    <TextView
+        android:id="@+id/txtResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="강아지 정보가 여기에 표시됩니다."
+        android:textSize="18sp" />
+
+</LinearLayout>

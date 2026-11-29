@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- 상단 제목 -->
+        <TextView
+            android:id="@+id/btnBack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="‹  반려견 관리"
+            android:textSize="23sp"
+            android:textStyle="bold"
+            android:textColor="#344638"
+            android:paddingTop="12dp"
+            android:paddingBottom="24dp"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <!-- 안내 문구 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="우리 반려견 정보를 관리해 주세요."
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="#344638" />
+
+        <!-- 이름 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="이름 (필수)"
+            android:textColor="#444444"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:layout_marginTop="24dp" />
+
+        <EditText
+            android:id="@+id/editDogName"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:hint="이름을 입력해 주세요."
+            android:inputType="textCapSentences|textNoSuggestions"
+            android:imeOptions="actionNext"
+            android:singleLine="true"
+            android:textSize="14sp"
+            android:padding="12dp"
+            android:backgroundTint="#A8C99D"
+            android:layout_marginTop="6dp" />
+
+        <!-- 반려견 크기 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="반려견 크기"
+            android:textColor="#444444"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:layout_marginTop="14dp" />
+
+        <Spinner
+            android:id="@+id/spinnerDogSize"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="6dp"
+            android:backgroundTint="#A8C99D" />
+
+        <!-- 나이 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="나이 (살)"
+            android:textColor="#444444"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:layout_marginTop="14dp" />
+
+        <EditText
+            android:id="@+id/editDogAge"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:hint="나이를 입력해 주세요."
+            android:inputType="number"
+            android:textSize="14sp"
+            android:padding="12dp"
+            android:backgroundTint="#A8C99D"
+            android:layout_marginTop="6dp" />
+
+        <!-- 몸무게 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="체중 (kg)"
+            android:textColor="#444444"
+            android:textStyle="bold"
+            android:textSize="13sp"
+            android:layout_marginTop="14dp" />
+
+        <EditText
+            android:id="@+id/editDogWeight"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:hint="몸무게를 입력해 주세요."
+            android:inputType="numberDecimal"
+            android:textSize="14sp"
+            android:padding="12dp"
+            android:backgroundTint="#A8C99D"
+            android:layout_marginTop="6dp" />
+
+        <!-- 숨겨진 ID -->
+        <EditText
+            android:id="@+id/editDogId"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:visibility="gone"
+            android:inputType="number" />
+
+        <!-- 등록 버튼 -->
+        <Button
+            android:id="@+id/btnSaveDog"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="반려견 등록"
+            android:textColor="#344638"
+            android:textSize="15sp"
+            android:backgroundTint="#C9E5BC"
+            android:layout_marginTop="22dp" />
+
+        <!-- 수정 / 삭제 버튼 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp">
+
+            <Button
+                android:id="@+id/btnUpdateDog"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="정보 수정"
+                android:backgroundTint="#EAF2E6"
+                android:textColor="#344638" />
+
+            <Button
+                android:id="@+id/btnDeleteDog"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="정보 삭제"
+                android:backgroundTint="#F8E8E5"
+                android:textColor="#A65C52"
+                android:layout_marginStart="8dp" />
+
+        </LinearLayout>
+
+        <!-- 등록된 반려견 목록 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="등록된 반려견"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="#344638"
+            android:layout_marginTop="32dp"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/txtDogCount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="등록된 반려견 0마리"
+            android:textSize="12sp"
+            android:textColor="#888888"
+            android:layout_marginBottom="12dp" />
+
+        <!-- 카드가 동적으로 들어가는 영역 -->
+        <LinearLayout
+            android:id="@+id/dogListContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </LinearLayout>
+</ScrollView>
