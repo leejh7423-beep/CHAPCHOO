@@ -2,12 +2,15 @@ package com.ljh.formydog
 
 import android.os.Bundle
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.DocumentSnapshot
 import com.ljh.formydog.data.DogFirestoreRepository
+import java.io.File
 
 class HomeActivity : AppCompatActivity() {
 
@@ -17,6 +20,12 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var txtDogName: TextView
     private lateinit var txtDogInfo: TextView
     private lateinit var txtDogIndex: TextView
+
+    // 반려견 프로필 사진
+    private lateinit var imgHomeDogProfile: ImageView
+
+    // 기본 강아지 프로필
+    private lateinit var txtDefaultDogProfile: TextView
 
     private var dogs: List<HomeDog> = emptyList()
     private var currentIndex = 0
@@ -51,10 +60,17 @@ class HomeActivity : AppCompatActivity() {
         txtDogInfo = findViewById(R.id.txtDogInfo)
         txtDogIndex = findViewById(R.id.txtDogIndex)
 
+        // 프로필 사진 연결
+        imgHomeDogProfile =
+            findViewById(R.id.imgHomeDogProfile)
+
+        // 기본 프로필 연결
+        txtDefaultDogProfile =
+            findViewById(R.id.txtDefaultDogProfile)
+
         // 버튼 연결
         val btnPrevDog = findViewById<Button>(R.id.btnPrevDog)
         val btnNextDog = findViewById<Button>(R.id.btnNextDog)
-        val btnConfirmDog = findViewById<Button>(R.id.btnConfirmDog)
         val btnAddDog = findViewById<Button>(R.id.btnAddDog)
         val btnWalkHistory = findViewById<Button>(R.id.btnWalkHistory)
 
@@ -62,6 +78,7 @@ class HomeActivity : AppCompatActivity() {
         btnPrevDog.setOnClickListener {
 
             if (dogs.isNotEmpty()) {
+
                 currentIndex--
 
                 if (currentIndex < 0) {
@@ -76,6 +93,7 @@ class HomeActivity : AppCompatActivity() {
         btnNextDog.setOnClickListener {
 
             if (dogs.isNotEmpty()) {
+
                 currentIndex++
 
                 if (currentIndex >= dogs.size) {
@@ -86,37 +104,14 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 반려견 선택 완료
-        btnConfirmDog.setOnClickListener {
-
-            if (dogs.isNotEmpty()) {
-
-                val dog = dogs[currentIndex]
-
-                selectedDogId = dog.documentId
-                selectedDogName = dog.name
-
-                // 선택한 반려견 정보 저장
-                getSharedPreferences(
-                    "DogInfo",
-                    MODE_PRIVATE
-                ).edit()
-                    .putString("dogDocumentId", selectedDogId)
-                    .putString("dogName", selectedDogName)
-                    .apply()
-
-                Toast.makeText(
-                    this,
-                    "${dog.name} 선택 완료!",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
         // 반려견 추가 등록
         btnAddDog.setOnClickListener {
 
-            val intent = Intent(this, DogManageActivity::class.java)
+            val intent = Intent(
+                this,
+                DogManageActivity::class.java
+            )
+
             startActivity(intent)
         }
 
@@ -139,7 +134,7 @@ class HomeActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "반려견을 먼저 선택해주세요.",
+                    "반려견을 먼저 등록해주세요.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -187,7 +182,10 @@ class HomeActivity : AppCompatActivity() {
 
             if (selectedDogId.isNotEmpty()) {
 
-                val intent = Intent(this, WalkActivity::class.java)
+                val intent = Intent(
+                    this,
+                    WalkActivity::class.java
+                )
 
                 intent.putExtra("dogDocumentId", selectedDogId)
                 intent.putExtra("dogName", selectedDogName)
@@ -198,7 +196,7 @@ class HomeActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    "반려견을 먼저 선택해주세요.",
+                    "반려견을 먼저 등록해주세요.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -207,7 +205,11 @@ class HomeActivity : AppCompatActivity() {
         // 캘린더 화면 이동
         navCalendar.setOnClickListener {
 
-            val intent = Intent(this, CalendarActivity::class.java)
+            val intent = Intent(
+                this,
+                CalendarActivity::class.java
+            )
+
             startActivity(intent)
         }
     }
@@ -216,6 +218,7 @@ class HomeActivity : AppCompatActivity() {
     private fun loadHomeDogs() {
 
         repository.getDogs(
+
             onSuccess = { documents ->
 
                 dogs = documents.map { document ->
@@ -225,6 +228,9 @@ class HomeActivity : AppCompatActivity() {
                 if (dogs.isEmpty()) {
 
                     currentIndex = 0
+                    selectedDogId = ""
+                    selectedDogName = ""
+
                     showHomeDogs()
                     return@getDogs
                 }
@@ -240,20 +246,6 @@ class HomeActivity : AppCompatActivity() {
                     0
                 }
 
-                val selectedDog = dogs[currentIndex]
-
-                selectedDogId = selectedDog.documentId
-                selectedDogName = selectedDog.name
-
-                // 선택된 반려견 정보 저장
-                getSharedPreferences(
-                    "DogInfo",
-                    MODE_PRIVATE
-                ).edit()
-                    .putString("dogDocumentId", selectedDogId)
-                    .putString("dogName", selectedDogName)
-                    .apply()
-
                 showHomeDogs()
             },
 
@@ -261,7 +253,8 @@ class HomeActivity : AppCompatActivity() {
 
                 Toast.makeText(
                     this,
-                    exception.message ?: "반려견 정보를 불러오지 못했습니다.",
+                    exception.message
+                        ?: "반려견 정보를 불러오지 못했습니다.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
@@ -292,6 +285,9 @@ class HomeActivity : AppCompatActivity() {
             txtDogInfo.text = ""
             txtDogIndex.text = "0 / 0"
 
+            // 기본 강아지 프로필 표시
+            showDefaultDogProfile()
+
             return
         }
 
@@ -300,13 +296,14 @@ class HomeActivity : AppCompatActivity() {
         showDog()
     }
 
-    // 현재 반려견 정보 표시
+    // 현재 반려견 정보 표시 및 자동 선택 저장
     private fun showDog() {
 
         if (dogs.isEmpty()) return
 
         val dog = dogs[currentIndex]
 
+        // 반려견 정보 표시
         txtDogName.text = dog.name
 
         txtDogInfo.text =
@@ -315,7 +312,62 @@ class HomeActivity : AppCompatActivity() {
         txtDogIndex.text =
             "${currentIndex + 1} / ${dogs.size}"
 
+        // 현재 반려견 프로필 사진 불러오기
+        loadDogProfileImage(dog.documentId)
+
+        // 현재 반려견을 선택된 반려견으로 변경
         selectedDogId = dog.documentId
         selectedDogName = dog.name
+
+        // 선택한 반려견 정보 자동 저장
+        getSharedPreferences(
+            "DogInfo",
+            MODE_PRIVATE
+        ).edit()
+            .putString("dogDocumentId", selectedDogId)
+            .putString("dogName", selectedDogName)
+            .apply()
+    }
+
+    // 반려견 프로필 사진 불러오기
+    private fun loadDogProfileImage(documentId: String) {
+
+        val imageFile = File(
+            filesDir,
+            "dog_profiles/$documentId.jpg"
+        )
+
+        if (imageFile.exists()) {
+
+            val bitmap = BitmapFactory.decodeFile(
+                imageFile.absolutePath
+            )
+
+            if (bitmap != null) {
+
+                // 등록한 사진 표시
+                imgHomeDogProfile.setImageBitmap(bitmap)
+                imgHomeDogProfile.visibility = ImageView.VISIBLE
+
+                // 기본 프로필 숨기기
+                txtDefaultDogProfile.visibility = TextView.GONE
+
+            } else {
+
+                showDefaultDogProfile()
+            }
+
+        } else {
+
+            // 사진이 없으면 기본 프로필 표시
+            showDefaultDogProfile()
+        }
+    }
+
+    // 기본 강아지 프로필 표시
+    private fun showDefaultDogProfile() {
+
+        imgHomeDogProfile.visibility = ImageView.GONE
+        txtDefaultDogProfile.visibility = TextView.VISIBLE
     }
 }

@@ -1,3 +1,4 @@
+
 package com.ljh.formydog.data
 
 import com.google.firebase.auth.FirebaseAuth
@@ -16,12 +17,13 @@ class DogFirestoreRepository {
             .collection("dogs")
 
     // 반려견 등록
+    // 등록 성공 시 생성된 문서 ID 반환
     fun saveDog(
         name: String,
         age: Int,
         size: String,
         weight: Float,
-        onSuccess: () -> Unit,
+        onSuccess: (String) -> Unit,
         onFailure: (Exception) -> Unit
     ) {
         if (auth.currentUser == null) {
@@ -38,8 +40,8 @@ class DogFirestoreRepository {
 
         getDogCollection()
             .add(dog)
-            .addOnSuccessListener {
-                onSuccess()
+            .addOnSuccessListener { document ->
+                onSuccess(document.id)
             }
             .addOnFailureListener {
                 onFailure(it)
