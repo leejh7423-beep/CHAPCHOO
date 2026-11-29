@@ -1,11 +1,12 @@
-package com.ljh.formydog
+package com.ljh.formydog.data
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.location.Location
 import android.os.Bundle
-import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.widget.Button
@@ -16,13 +17,9 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.ljh.formydog.data.DogFirestoreRepository
-import com.ljh.formydog.data.WalkFirestoreRepository
+import com.ljh.formydog.CalendarActivity
+import com.ljh.formydog.HomeActivity
+import com.ljh.formydog.R
 import java.util.Calendar
 import java.util.Locale
 
@@ -31,28 +28,17 @@ class WalkActivity : AppCompatActivity() {
     private val repository = WalkFirestoreRepository()
     private val dogRepository = DogFirestoreRepository()
 
-    // 선택한 반려견 정보
+    // 반려견 정보
     private var dogDocumentId = ""
     private var dogName = ""
 
-    // 산책 시간
+    // 산책 시간과 거리
     private var startTime = 0L
     private var elapsedWalkTime = 0L
+    private var totalDistance = 0f
     private var isWalking = false
 
-    // GPS 거리 측정
-    private val fusedLocationClient by lazy {
-        LocationServices.getFusedLocationProviderClient(this)
-    }
-
-    private var previousLocation: Location? = null
-    private var totalDistance = 0f
-
-    // 오늘의 산책 목표
-    private var recommendedTime = 30
-    private var todayWalkTime = 0L
-    private var todayWalkDistance = 0.0
-
+    // 화면 요소
     private lateinit var txtWalkDistance: TextView
     private lateinit var chronometer: Chronometer
     private lateinit var btnStart: Button
@@ -65,6 +51,34 @@ class WalkActivity : AppCompatActivity() {
     private lateinit var txtWalkTodayDistance: TextView
     private lateinit var txtWalkTodayAchievement: TextView
     private lateinit var progressWalkToday: ProgressBar
+
+    private var recommendedTime = 30
+    private var todayWalkTime = 0L
+    private var todayWalkDistance = 0.0
+
+    // 서비스 측정 결과 수신
+    private val trackingReceiver = object : BroadcastReceiver() {
+
+        override fun onReceive(context: Context?, intent: Intent?) {
+
+            if (intent?.action != WalkTrackingService.ACTION_UPDATE) {
+                return
+            }
+
+            elapsedWalkTime = intent.getLongExtra(
+                WalkTrackingService.EXTRA_ELAPSED_TIME,
+                elapsedWalkTime
+            )
+
+            totalDistance = intent.getFloatExtra(
+                WalkTrackingService.EXTRA_DISTANCE,
+                totalDistance
+            )
+
+            updateDistanceText()
+            updateTodayGoal()
+        }
+    }
 
     // 위치 권한 요청
     private val locationPermissionLauncher =
@@ -89,40 +103,22 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
-    // GPS 위치 정보가 전달될 때 실행되는 콜백
-    private val locationCallback = object : LocationCallback() {
-
-        override fun onLocationResult(locationResult: LocationResult) {
-            super.onLocationResult(locationResult)
-
-            for (location in locationResult.locations) {
-
-                // 정확도가 20m보다 나쁜 위치 정보는 제외
-                if (location.hasAccuracy() && location.accuracy > 20f) {
-                    continue
-                }
-
-                val previous = previousLocation
-
-                if (previous != null) {
-                    val distance = previous.distanceTo(location)
-
-                    if (distance >= 1f) {
-                        totalDistance += distance
-                    }
-                }
-
-                previousLocation = location
-
-                updateDistanceText()
-                updateTodayGoal()
-            }
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_walk)
+        // Android 13 이상 알림 권한 요청
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+
+            if (ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+            }
+        }
 
         // 화면 요소 연결
         chronometer = findViewById(R.id.chronometer)
@@ -131,23 +127,26 @@ class WalkActivity : AppCompatActivity() {
         btnEnd = findViewById(R.id.btnEndWalk)
         txtWalkDistance = findViewById(R.id.txtWalkDistance)
 
-        // 오늘의 산책 목표 화면 요소 연결
         val txtWalkDog = findViewById<TextView>(R.id.txtWalkDog)
+
         txtWalkRecommendedTime =
             findViewById(R.id.txtWalkRecommendedTime)
+
         txtWalkTodayTime =
             findViewById(R.id.txtWalkTodayTime)
+
         txtWalkTodayDistance =
             findViewById(R.id.txtWalkTodayDistance)
+
         txtWalkTodayAchievement =
             findViewById(R.id.txtWalkTodayAchievement)
+
         progressWalkToday =
             findViewById(R.id.progressWalkToday)
 
-        // 디자인에 없는 반려견 이름 표시 영역 숨기기
         txtWalkDog.visibility = View.GONE
 
-        // 하단 메뉴 연결
+        // 하단 메뉴
         val navHome = findViewById<TextView>(R.id.navHome)
         val navWalk = findViewById<TextView>(R.id.navWalk)
         val navCalendar = findViewById<TextView>(R.id.navCalendar)
@@ -167,18 +166,21 @@ class WalkActivity : AppCompatActivity() {
         }
 
         navCalendar.setOnClickListener {
-            val intent = Intent(this, CalendarActivity::class.java)
-            startActivity(intent)
+            startActivity(
+                Intent(this, CalendarActivity::class.java)
+            )
         }
 
-        // 선택한 반려견 정보 불러오기
+        // 선택한 반려견 정보
         val prefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
 
-        dogDocumentId = intent.getStringExtra("dogDocumentId")
-            ?: prefs.getString("dogDocumentId", "") ?: ""
+        dogDocumentId =
+            intent.getStringExtra("dogDocumentId")
+                ?: prefs.getString("dogDocumentId", "") ?: ""
 
-        dogName = intent.getStringExtra("dogName")
-            ?: prefs.getString("dogName", "") ?: ""
+        dogName =
+            intent.getStringExtra("dogName")
+                ?: prefs.getString("dogName", "") ?: ""
 
         // 초기 버튼 상태
         btnPause.isEnabled = false
@@ -186,15 +188,13 @@ class WalkActivity : AppCompatActivity() {
 
         updateDistanceText()
 
-        // 오늘의 산책 목표 불러오기
         loadTodayGoal()
 
-        // 타이머가 갱신될 때 목표 시간도 갱신
         chronometer.setOnChronometerTickListener {
             updateTodayGoal()
         }
 
-        // 산책 시작 및 다시 시작 버튼
+        // 산책 시작
         btnStart.setOnClickListener {
 
             if (dogDocumentId.isEmpty()) {
@@ -219,16 +219,25 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
-        // 산책 일시정지 버튼
+        // 산책 일시정지
         btnPause.setOnClickListener {
 
             if (isWalking) {
+
                 elapsedWalkTime =
                     SystemClock.elapsedRealtime() - chronometer.base
 
                 chronometer.stop()
-                stopLocationUpdates()
-                previousLocation = null
+
+                // 서비스에 일시정지 전달
+                val serviceIntent = Intent(
+                    this,
+                    WalkTrackingService::class.java
+                ).apply {
+                    action = WalkTrackingService.ACTION_PAUSE
+                }
+
+                startService(serviceIntent)
 
                 isWalking = false
 
@@ -246,7 +255,7 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
-        // 산책 종료 버튼
+        // 산책 종료
         btnEnd.setOnClickListener {
 
             if (isWalking) {
@@ -255,7 +264,11 @@ class WalkActivity : AppCompatActivity() {
             }
 
             chronometer.stop()
-            stopLocationUpdates()
+
+        // GPS 측정 서비스 종료
+            stopService(
+                Intent(this, WalkTrackingService::class.java)
+            )
 
             val endTime = System.currentTimeMillis()
             val duration = elapsedWalkTime
@@ -268,45 +281,153 @@ class WalkActivity : AppCompatActivity() {
             btnPause.isEnabled = false
             btnEnd.isEnabled = false
 
-            // Firestore에 시간과 거리 저장
-            repository.saveWalk(
-                dogDocumentId = dogDocumentId,
-                dogName = dogName,
-                startTime = startTime,
-                endTime = endTime,
-                duration = duration,
-                distanceMeters = distanceMeters,
+            // Firestore에 산책 기록 저장
+            if (startTime != 0L) {
 
-                onSuccess = {
-                    Toast.makeText(
-                        this,
-                        "산책 기록이 저장되었습니다.",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                repository.saveWalk(
+                    dogDocumentId = dogDocumentId,
+                    dogName = dogName,
+                    startTime = startTime,
+                    endTime = endTime,
+                    duration = duration,
+                    distanceMeters = distanceMeters,
 
-                    loadTodayWalkRecords()
-                },
+                    onSuccess = {
+                        Toast.makeText(
+                            this,
+                            "산책 기록이 저장되었습니다.",
+                            Toast.LENGTH_SHORT
+                        ).show()
 
-                onFailure = { error ->
-                    Toast.makeText(
-                        this,
-                        "산책 기록 저장 실패: ${error.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            )
+                        loadTodayWalkRecords()
+                    },
 
-            // 다음 산책을 위해 값 초기화
+                    onFailure = { error ->
+                        Toast.makeText(
+                            this,
+                            "산책 기록 저장 실패: ${error.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                )
+            }
+
+            // 측정 데이터 초기화
             elapsedWalkTime = 0L
             totalDistance = 0f
-            previousLocation = null
             startTime = 0L
 
+            val trackingPrefs = getSharedPreferences(
+                WalkTrackingService.PREF_NAME,
+                MODE_PRIVATE
+            )
+
+            trackingPrefs.edit().clear().apply()
+
             chronometer.base = SystemClock.elapsedRealtime()
+
             updateDistanceText()
             updateTodayGoal()
         }
     }
+
+    // 서비스 시작 또는 재시작
+    private fun startWalking() {
+
+        if (startTime == 0L) {
+            startTime = System.currentTimeMillis()
+        }
+
+        chronometer.base =
+            SystemClock.elapsedRealtime() - elapsedWalkTime
+
+        chronometer.start()
+
+        isWalking = true
+
+        val serviceIntent = Intent(
+            this,
+            WalkTrackingService::class.java
+        ).apply {
+            action = WalkTrackingService.ACTION_START
+
+            putExtra(
+                WalkTrackingService.EXTRA_ELAPSED_TIME,
+                elapsedWalkTime
+            )
+
+            putExtra(
+                WalkTrackingService.EXTRA_DISTANCE,
+                totalDistance
+            )
+
+            putExtra(
+                WalkTrackingService.EXTRA_START_TIME,
+                startTime
+            )
+        }
+
+        try {
+            ContextCompat.startForegroundService(
+                this,
+                serviceIntent
+            )
+        } catch (e: Exception) {
+            chronometer.stop()
+            isWalking = false
+
+            Toast.makeText(
+                this,
+                "산책 서비스를 시작하지 못했습니다: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
+
+            return
+        }
+
+        btnStart.isEnabled = false
+        btnPause.isEnabled = true
+        btnPause.text = "산책 일시정지"
+        btnEnd.isEnabled = true
+
+        updateTodayGoal()
+
+        Toast.makeText(
+            this,
+            "산책을 시작합니다.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    // 위치 권한 확인
+    private fun hasLocationPermission(): Boolean {
+
+        val fineGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        val coarseGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        return fineGranted || coarseGranted
+    }
+    // 알림 권한 요청
+    private val notificationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+
+            if (isGranted) {
+                Toast.makeText(
+                    this,
+                    "산책 측정 알림이 허용되었습니다.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
 
     // 오늘의 산책 목표 불러오기
     private fun loadTodayGoal() {
@@ -345,6 +466,7 @@ class WalkActivity : AppCompatActivity() {
 
                 loadTodayWalkRecords()
             },
+
             onFailure = { error ->
                 Toast.makeText(
                     this,
@@ -360,9 +482,11 @@ class WalkActivity : AppCompatActivity() {
 
         repository.getWalks(
             dogDocumentId,
+
             onSuccess = { walks ->
 
                 val calendar = Calendar.getInstance()
+
                 calendar.set(Calendar.HOUR_OF_DAY, 0)
                 calendar.set(Calendar.MINUTE, 0)
                 calendar.set(Calendar.SECOND, 0)
@@ -371,6 +495,7 @@ class WalkActivity : AppCompatActivity() {
                 val todayStart = calendar.timeInMillis
 
                 calendar.add(Calendar.DAY_OF_MONTH, 1)
+
                 val tomorrowStart = calendar.timeInMillis
 
                 todayWalkTime = 0L
@@ -395,6 +520,7 @@ class WalkActivity : AppCompatActivity() {
 
                 updateTodayGoal()
             },
+
             onFailure = { error ->
                 Toast.makeText(
                     this,
@@ -405,7 +531,7 @@ class WalkActivity : AppCompatActivity() {
         )
     }
 
-    // 오늘의 산책 목표 화면 갱신
+    // 오늘의 산책 목표 갱신
     private fun updateTodayGoal() {
 
         val currentTime = if (isWalking) {
@@ -415,6 +541,7 @@ class WalkActivity : AppCompatActivity() {
         }
 
         val totalTime = todayWalkTime + currentTime
+
         val totalDistanceToday =
             todayWalkDistance + totalDistance.toDouble()
 
@@ -438,90 +565,12 @@ class WalkActivity : AppCompatActivity() {
             .coerceIn(0, 100)
 
         progressWalkToday.progress = rate
-        txtWalkTodayAchievement.text = "오늘 목표 달성률 ${rate}%"
+
+        txtWalkTodayAchievement.text =
+            "오늘 목표 달성률 ${rate}%"
     }
 
-    // 산책 시작 또는 재시작
-    private fun startWalking() {
-
-        if (startTime == 0L) {
-            startTime = System.currentTimeMillis()
-        }
-
-        chronometer.base =
-            SystemClock.elapsedRealtime() - elapsedWalkTime
-
-        chronometer.start()
-        isWalking = true
-
-        startLocationUpdates()
-
-        btnStart.isEnabled = false
-        btnPause.isEnabled = true
-        btnPause.text = "산책 일시정지"
-        btnEnd.isEnabled = true
-
-        updateTodayGoal()
-
-        Toast.makeText(
-            this,
-            "산책을 시작합니다.",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
-    // 위치 권한 확인
-    private fun hasLocationPermission(): Boolean {
-
-        val fineGranted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-
-        val coarseGranted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-
-        return fineGranted || coarseGranted
-    }
-
-    // GPS 위치 업데이트 시작
-    private fun startLocationUpdates() {
-
-        if (!hasLocationPermission()) return
-
-        previousLocation = null
-
-        // 5초 간격으로 위치 업데이트 요청
-        val locationRequest = LocationRequest.Builder(
-            Priority.PRIORITY_HIGH_ACCURACY,
-            5000L
-        )
-            .setMinUpdateIntervalMillis(5000L)
-            .build()
-
-        try {
-            fusedLocationClient.requestLocationUpdates(
-                locationRequest,
-                locationCallback,
-                Looper.getMainLooper()
-            )
-        } catch (e: SecurityException) {
-            Toast.makeText(
-                this,
-                "위치 권한을 확인해주세요.",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
-    // GPS 위치 업데이트 중단
-    private fun stopLocationUpdates() {
-        fusedLocationClient.removeLocationUpdates(locationCallback)
-    }
-
-    // 누적 거리 화면 표시
+    // 거리 표시
     private fun updateDistanceText() {
 
         val distanceKm = totalDistance / 1000f
@@ -533,8 +582,97 @@ class WalkActivity : AppCompatActivity() {
         )
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        stopLocationUpdates()
+    // 서비스가 화면 밖에서 측정한 값 복원
+    private fun restoreTrackingState() {
+
+        val prefs = getSharedPreferences(
+            WalkTrackingService.PREF_NAME,
+            MODE_PRIVATE
+        )
+
+        elapsedWalkTime = prefs.getLong(
+            WalkTrackingService.KEY_ELAPSED_TIME,
+            0L
+        )
+
+        totalDistance = prefs.getFloat(
+            WalkTrackingService.KEY_DISTANCE,
+            0f
+        )
+
+        startTime = prefs.getLong(
+            WalkTrackingService.KEY_START_TIME,
+            0L
+        )
+
+        isWalking = prefs.getBoolean(
+            WalkTrackingService.KEY_IS_WALKING,
+            false
+        )
+
+        if (isWalking) {
+
+            chronometer.base =
+                SystemClock.elapsedRealtime() - elapsedWalkTime
+
+            chronometer.start()
+
+            btnStart.isEnabled = false
+            btnPause.isEnabled = true
+            btnEnd.isEnabled = true
+
+        } else {
+
+            chronometer.stop()
+
+            chronometer.base =
+                SystemClock.elapsedRealtime() - elapsedWalkTime
+
+            btnStart.isEnabled = true
+            btnPause.isEnabled = false
+            btnEnd.isEnabled = elapsedWalkTime > 0L
+
+            btnStart.text = if (elapsedWalkTime > 0L) {
+                "산책 다시 시작하기"
+            } else {
+                "산책 시작하기"
+            }
+        }
+
+        updateDistanceText()
+        updateTodayGoal()
+    }
+
+    // 화면에 다시 진입했을 때 서비스 데이터 복원
+    override fun onResume() {
+        super.onResume()
+        restoreTrackingState()
+    }
+
+    // 화면이 보일 때 서비스 측정 결과 수신
+    override fun onStart() {
+        super.onStart()
+
+        val filter = IntentFilter(
+            WalkTrackingService.ACTION_UPDATE
+        )
+
+        ContextCompat.registerReceiver(
+            this,
+            trackingReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    // 화면이 보이지 않을 때 수신 해제
+    override fun onStop() {
+        try {
+            unregisterReceiver(trackingReceiver)
+        } catch (e: IllegalArgumentException) {
+            // 이미 해제된 경우
+        }
+
+        super.onStop()
     }
 }

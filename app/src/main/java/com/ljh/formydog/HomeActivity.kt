@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.DocumentSnapshot
 import com.ljh.formydog.data.DogFirestoreRepository
+import com.ljh.formydog.data.WalkActivity
 import java.io.File
 
 class HomeActivity : AppCompatActivity() {
