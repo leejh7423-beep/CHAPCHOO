@@ -1,5 +1,6 @@
 package com.ljh.formydog
 
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -31,7 +32,6 @@ class CalendarActivity : AppCompatActivity() {
     private lateinit var weekdayGrid: GridLayout
     private lateinit var calendarGrid: GridLayout
     private lateinit var txtCurrentMonth: TextView
-    private lateinit var txtCalendarDogName: TextView
     private lateinit var btnPrevMonth: Button
     private lateinit var btnNextMonth: Button
 
@@ -58,26 +58,23 @@ class CalendarActivity : AppCompatActivity() {
     // 선택한 날짜
     private var selectedDate = ""
 
-    // 선택한 반려견 정보
-    private var selectedDogDocumentId: String? = null
-    private var selectedDogName: String = ""
-
-    // 사진 선택 기준 날짜
+    // 사진을 선택할 때 기준이 되는 날짜
     private var photoTargetDate = ""
 
-    // 선택한 사진 경로
+    // 선택한 사진의 내부 저장소 경로
     private var selectedPhotoPath: String? = null
 
-    // 날짜별 사진 경로
+    // 날짜별 사진 경로 저장
     private val monthPhotoPaths = mutableMapOf<String, String>()
 
-    // 갤러리 사진 선택
+
+    // 갤러리 사진 선택 결과
     private val galleryLauncher =
         registerForActivityResult(
             ActivityResultContracts.StartActivityForResult()
         ) { result ->
 
-            if (result.resultCode == RESULT_OK) {
+            if (result.resultCode == Activity.RESULT_OK) {
 
                 val uri: Uri? = result.data?.data
 
@@ -87,6 +84,7 @@ class CalendarActivity : AppCompatActivity() {
             }
         }
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_calendar)
@@ -95,7 +93,6 @@ class CalendarActivity : AppCompatActivity() {
         weekdayGrid = findViewById(R.id.weekdayGrid)
         calendarGrid = findViewById(R.id.calendarGrid)
         txtCurrentMonth = findViewById(R.id.txtCurrentMonth)
-        txtCalendarDogName = findViewById(R.id.txtCalendarDogName)
         btnPrevMonth = findViewById(R.id.btnPrevMonth)
         btnNextMonth = findViewById(R.id.btnNextMonth)
 
@@ -107,26 +104,37 @@ class CalendarActivity : AppCompatActivity() {
         btnSaveDiary = findViewById(R.id.btnSaveDiary)
         btnSelectPhoto = findViewById(R.id.btnSelectPhoto)
 
-        // 선택한 반려견 정보 가져오기
-        loadSelectedDog()
 
         // 하단 메뉴
         val navHome = findViewById<TextView>(R.id.navHome)
         val navWalk = findViewById<TextView>(R.id.navWalk)
         val navCalendar = findViewById<TextView>(R.id.navCalendar)
 
+
+        // 홈 화면 이동
         navHome.setOnClickListener {
+
             val intent = Intent(this, HomeActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
             startActivity(intent)
         }
 
+
         // 산책 화면 이동
         navWalk.setOnClickListener {
 
-            val dogId = selectedDogDocumentId
+            val prefs = getSharedPreferences(
+                "DogInfo",
+                MODE_PRIVATE
+            )
 
-            if (dogId.isNullOrEmpty()) {
+            val dogDocumentId =
+                prefs.getString("dogDocumentId", null)
+
+            val dogName =
+                prefs.getString("dogName", "")
+
+            if (dogDocumentId.isNullOrEmpty()) {
 
                 Toast.makeText(
                     this,
@@ -136,15 +144,20 @@ class CalendarActivity : AppCompatActivity() {
 
             } else {
 
-                val intent = Intent(this, WalkActivity::class.java)
+                val intent = Intent(
+                    this,
+                    WalkActivity::class.java
+                )
 
-                intent.putExtra("dogDocumentId", dogId)
-                intent.putExtra("dogName", selectedDogName)
+                intent.putExtra("dogDocumentId", dogDocumentId)
+                intent.putExtra("dogName", dogName)
 
                 startActivity(intent)
             }
         }
 
+
+        // 현재 캘린더 화면
         navCalendar.setOnClickListener {
             Toast.makeText(
                 this,
@@ -153,26 +166,36 @@ class CalendarActivity : AppCompatActivity() {
             ).show()
         }
 
+
         // 요일 표시
         createWeekdays()
 
-        // 이전 달
+
+        // 이전 달 버튼
         btnPrevMonth.setOnClickListener {
+
             currentMonth.add(Calendar.MONTH, -1)
+
             selectedDate = ""
             diaryLayout.visibility = View.GONE
+
             showCalendar()
         }
 
-        // 다음 달
+
+        // 다음 달 버튼
         btnNextMonth.setOnClickListener {
+
             currentMonth.add(Calendar.MONTH, 1)
+
             selectedDate = ""
             diaryLayout.visibility = View.GONE
+
             showCalendar()
         }
 
-        // 사진 선택
+
+        // 사진 선택 버튼
         btnSelectPhoto.setOnClickListener {
 
             if (selectedDate.isEmpty()) {
@@ -198,7 +221,8 @@ class CalendarActivity : AppCompatActivity() {
             }
         }
 
-        // 일기 저장
+
+        // 일기 저장 버튼
         btnSaveDiary.setOnClickListener {
 
             if (selectedDate.isEmpty()) {
@@ -223,60 +247,16 @@ class CalendarActivity : AppCompatActivity() {
                 ).show()
 
             } else {
+
                 saveDiary(selectedDate, memo)
             }
         }
 
+
+        // 처음 캘린더 표시
         showCalendar()
     }
 
-    // 화면으로 돌아올 때 선택된 강아지 정보 확인
-    override fun onResume() {
-        super.onResume()
-
-        val previousDogId = selectedDogDocumentId
-
-        loadSelectedDog()
-
-        if (previousDogId != selectedDogDocumentId) {
-
-            selectedDate = ""
-            selectedPhotoPath = null
-            monthPhotoPaths.clear()
-
-            diaryLayout.visibility = View.GONE
-
-            showCalendar()
-        }
-    }
-
-    // 선택된 반려견 정보 불러오기
-    private fun loadSelectedDog() {
-
-        val prefs = getSharedPreferences(
-            "DogInfo",
-            MODE_PRIVATE
-        )
-
-        selectedDogDocumentId =
-            prefs.getString("dogDocumentId", null)
-
-        selectedDogName =
-            prefs.getString("dogName", "") ?: ""
-
-        // 선택한 강아지 이름 표시
-        txtCalendarDogName.text =
-            if (selectedDogName.isNotBlank()) {
-                "${selectedDogName}와 함께한 기록을 확인해 보세요."
-            } else {
-                "홈 화면에서 반려견을 선택해 주세요."
-            }
-    }
-
-    // 강아지별 Firestore 일기 문서 ID
-    private fun getDiaryDocumentId(date: String): String {
-        return "${selectedDogDocumentId}_$date"
-    }
 
     // 요일 표시
     private fun createWeekdays() {
@@ -309,29 +289,37 @@ class CalendarActivity : AppCompatActivity() {
         }
     }
 
+
     // 캘린더 표시
     private fun showCalendar() {
 
         val year = currentMonth.get(Calendar.YEAR)
         val month = currentMonth.get(Calendar.MONTH)
 
-        txtCurrentMonth.text = "${year}년 ${month + 1}월"
+        txtCurrentMonth.text =
+            "${year}년 ${month + 1}월"
 
+        // 기존 날짜 제거
         calendarGrid.removeAllViews()
 
+        // 해당 달의 첫 번째 날짜
         val firstDay = currentMonth.clone() as Calendar
         firstDay.set(Calendar.DAY_OF_MONTH, 1)
 
+        // 해당 달의 시작 요일
         val startDay = firstDay.get(Calendar.DAY_OF_WEEK) - 1
 
+        // 해당 달의 마지막 날짜
         val lastDay = firstDay.getActualMaximum(
             Calendar.DAY_OF_MONTH
         )
 
+        // 앞쪽 빈칸 추가
         for (i in 0 until startDay) {
             addEmptyCell()
         }
 
+        // 날짜 표시
         for (day in 1..lastDay) {
 
             val date = String.format(
@@ -345,8 +333,10 @@ class CalendarActivity : AppCompatActivity() {
             addDateCell(date, day)
         }
 
+        // 해당 달의 사진 경로 불러오기
         loadMonthPhotos(year, month)
     }
+
 
     // 빈 날짜 칸
     private fun addEmptyCell() {
@@ -366,6 +356,7 @@ class CalendarActivity : AppCompatActivity() {
         calendarGrid.addView(emptyView, params)
     }
 
+
     // 날짜 칸 생성
     private fun addDateCell(date: String, day: Int) {
 
@@ -381,11 +372,13 @@ class CalendarActivity : AppCompatActivity() {
             setMargins(dp(2), dp(2), dp(2), dp(2))
         }
 
+        // 기본 배경
         cell.setBackgroundColor(
             Color.parseColor("#F7F8F5")
         )
 
-        // 사진 표시
+
+        // 날짜에 사진이 있으면 배경처럼 표시
         val photoPath = monthPhotoPaths[date]
 
         if (!photoPath.isNullOrEmpty()) {
@@ -396,8 +389,13 @@ class CalendarActivity : AppCompatActivity() {
 
                 val imageView = ImageView(this)
 
-                imageView.setImageURI(Uri.fromFile(photoFile))
-                imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+                imageView.setImageURI(
+                    Uri.fromFile(photoFile)
+                )
+
+                imageView.scaleType =
+                    ImageView.ScaleType.CENTER_CROP
+
                 imageView.alpha = 0.55f
 
                 cell.addView(
@@ -410,17 +408,18 @@ class CalendarActivity : AppCompatActivity() {
             }
         }
 
+
         // 날짜 숫자
         val dateText = TextView(this)
 
         dateText.text = day.toString()
         dateText.gravity = Gravity.CENTER
         dateText.textSize = 15f
-
         dateText.setTextColor(
             Color.parseColor("#344638")
         )
 
+        // 날짜 숫자 배경
         dateText.setBackgroundColor(
             Color.parseColor("#99FFFFFF")
         )
@@ -432,6 +431,7 @@ class CalendarActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+
 
         // 선택한 날짜 강조
         if (date == selectedDate) {
@@ -447,7 +447,9 @@ class CalendarActivity : AppCompatActivity() {
             dateText.setTextColor(
                 Color.parseColor("#344638")
             )
+
         }
+
 
         // 날짜 클릭
         cell.setOnClickListener {
@@ -465,19 +467,22 @@ class CalendarActivity : AppCompatActivity() {
             imgDiary.setImageDrawable(null)
             selectedPhotoPath = null
 
+            // 선택 날짜 강조 갱신
             showCalendar()
 
+            // 해당 날짜 일기 불러오기
             loadDiary(date)
         }
 
+
         calendarGrid.addView(cell, params)
     }
+
 
     // 해당 월의 사진 경로 불러오기
     private fun loadMonthPhotos(year: Int, month: Int) {
 
         val uid = auth.currentUser?.uid ?: return
-        val dogId = selectedDogDocumentId ?: return
 
         val monthKey = String.format(
             Locale.KOREA,
@@ -489,10 +494,10 @@ class CalendarActivity : AppCompatActivity() {
         db.collection("users")
             .document(uid)
             .collection("diary")
-            .whereEqualTo("dogDocumentId", dogId)
             .get()
             .addOnSuccessListener { documents ->
 
+                // 다른 달로 이동했다면 무시
                 val currentKey = String.format(
                     Locale.KOREA,
                     "%04d-%02d",
@@ -500,10 +505,7 @@ class CalendarActivity : AppCompatActivity() {
                     currentMonth.get(Calendar.MONTH) + 1
                 )
 
-                if (
-                    monthKey != currentKey ||
-                    dogId != selectedDogDocumentId
-                ) {
+                if (monthKey != currentKey) {
                     return@addOnSuccessListener
                 }
 
@@ -529,9 +531,11 @@ class CalendarActivity : AppCompatActivity() {
                     }
                 }
 
+                // 사진이 반영된 캘린더 다시 표시
                 renderCalendarCells()
             }
     }
+
 
     // 현재 달력 날짜 칸 다시 그리기
     private fun renderCalendarCells() {
@@ -568,11 +572,11 @@ class CalendarActivity : AppCompatActivity() {
         }
     }
 
+
     // 사진을 휴대폰 내부 저장소에 복사
     private fun savePhotoLocally(uri: Uri) {
 
         val date = photoTargetDate
-        val dogId = selectedDogDocumentId ?: return
 
         if (date.isEmpty()) return
 
@@ -587,10 +591,9 @@ class CalendarActivity : AppCompatActivity() {
                 folder.mkdirs()
             }
 
-            // 강아지 ID와 날짜로 사진 파일 구분
             val photoFile = File(
                 folder,
-                "${dogId}_$date.jpg"
+                "$date.jpg"
             )
 
             contentResolver.openInputStream(uri)?.use { input ->
@@ -601,6 +604,8 @@ class CalendarActivity : AppCompatActivity() {
 
             } ?: throw Exception("사진 파일을 읽을 수 없습니다.")
 
+
+            // 선택한 날짜가 현재 화면의 날짜와 같을 때 표시
             if (selectedDate == date) {
 
                 selectedPhotoPath = photoFile.absolutePath
@@ -612,6 +617,7 @@ class CalendarActivity : AppCompatActivity() {
                 )
             }
 
+            // 캘린더 사진 목록 갱신
             monthPhotoPaths[date] = photoFile.absolutePath
 
             renderCalendarCells()
@@ -632,6 +638,7 @@ class CalendarActivity : AppCompatActivity() {
         }
     }
 
+
     // Firestore에 일기 저장
     private fun saveDiary(date: String, memo: String) {
 
@@ -648,34 +655,32 @@ class CalendarActivity : AppCompatActivity() {
             return
         }
 
-        val dogId = selectedDogDocumentId
 
-        if (dogId.isNullOrEmpty()) {
+        val prefs = getSharedPreferences(
+            "DogInfo",
+            MODE_PRIVATE
+        )
 
-            Toast.makeText(
-                this,
-                "홈 화면에서 강아지를 먼저 선택해주세요.",
-                Toast.LENGTH_SHORT
-            ).show()
+        val dogDocumentId =
+            prefs.getString("dogDocumentId", null)
 
-            return
-        }
 
         btnSaveDiary.isEnabled = false
+
 
         val diaryData = hashMapOf(
             "date" to date,
             "memo" to memo,
             "localPhotoPath" to selectedPhotoPath,
-            "dogDocumentId" to dogId,
-            "dogName" to selectedDogName,
+            "dogDocumentId" to dogDocumentId,
             "updatedAt" to FieldValue.serverTimestamp()
         )
+
 
         db.collection("users")
             .document(uid)
             .collection("diary")
-            .document("${dogId}_$date")
+            .document(date)
             .set(diaryData)
             .addOnSuccessListener {
 
@@ -687,6 +692,7 @@ class CalendarActivity : AppCompatActivity() {
                     Toast.LENGTH_SHORT
                 ).show()
 
+                // 저장 후 사진이 있는 날짜 다시 표시
                 showCalendar()
             }
             .addOnFailureListener { e ->
@@ -701,7 +707,8 @@ class CalendarActivity : AppCompatActivity() {
             }
     }
 
-    // Firestore에서 선택한 강아지의 일기 불러오기
+
+    // Firestore에서 일기 불러오기
     private fun loadDiary(date: String) {
 
         val uid = auth.currentUser?.uid
@@ -717,30 +724,27 @@ class CalendarActivity : AppCompatActivity() {
             return
         }
 
-        val dogId = selectedDogDocumentId
-
-        if (dogId.isNullOrEmpty()) return
 
         db.collection("users")
             .document(uid)
             .collection("diary")
-            .document("${dogId}_$date")
+            .document(date)
             .get()
             .addOnSuccessListener { document ->
 
-                if (
-                    selectedDate != date ||
-                    selectedDogDocumentId != dogId
-                ) {
+                // 다른 날짜를 선택했다면 무시
+                if (selectedDate != date) {
                     return@addOnSuccessListener
                 }
 
                 if (document.exists()) {
 
+                    // 메모 불러오기
                     editDiaryMemo.setText(
                         document.getString("memo") ?: ""
                     )
 
+                    // 사진 경로 불러오기
                     val photoPath =
                         document.getString("localPhotoPath")
 
@@ -757,10 +761,12 @@ class CalendarActivity : AppCompatActivity() {
                             )
 
                         } else {
+
                             imgDiary.setImageDrawable(null)
                         }
 
                     } else {
+
                         imgDiary.setImageDrawable(null)
                     }
 
@@ -781,8 +787,10 @@ class CalendarActivity : AppCompatActivity() {
             }
     }
 
+
     // dp를 px로 변환
     private fun dp(value: Int): Int {
+
         return (value * resources.displayMetrics.density).toInt()
     }
 }

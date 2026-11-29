@@ -147,6 +147,11 @@ class DogManageActivity : AppCompatActivity() {
                         saveProfileImage(documentId, selectedImageBitmap!!)
                     }
 
+                    getSharedPreferences("DogInfo", MODE_PRIVATE).edit()
+                        .putString("dogDocumentId", documentId)
+                        .putString("dogName", name)
+                        .apply()
+
                     Toast.makeText(
                         this,
                         "강아지 등록 완료!",
