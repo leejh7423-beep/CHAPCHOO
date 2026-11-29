@@ -1,26 +1,31 @@
 package com.ljh.formydog.data
-//ekeltk
+
 import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.widget.Button
 import android.widget.Chronometer
+import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.card.MaterialCardView
 import com.ljh.formydog.CalendarActivity
 import com.ljh.formydog.HomeActivity
 import com.ljh.formydog.R
 import com.ljh.formydog.WalkTrackingService
+import java.io.File
 import java.util.Calendar
 import java.util.Locale
 
@@ -39,11 +44,10 @@ class WalkActivity : AppCompatActivity() {
     private var totalDistance = 0f
     private var isWalking = false
 
-    // 화면 요소
+    // 화면 요소 (시작/일시정지 통합 버튼 + 종료 버튼)
     private lateinit var txtWalkDistance: TextView
     private lateinit var chronometer: Chronometer
     private lateinit var btnStart: Button
-    private lateinit var btnPause: Button
     private lateinit var btnEnd: Button
 
     // 오늘의 산책 목표 화면 요소
@@ -104,12 +108,27 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
+    // 알림 권한 요청
+    private val notificationPermissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { isGranted ->
+
+            if (isGranted) {
+                Toast.makeText(
+                    this,
+                    "산책 측정 알림이 허용되었습니다.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_walk)
+
         // Android 13 이상 알림 권한 요청
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-
             if (ContextCompat.checkSelfPermission(
                     this,
                     Manifest.permission.POST_NOTIFICATIONS
@@ -124,33 +143,44 @@ class WalkActivity : AppCompatActivity() {
         // 화면 요소 연결
         chronometer = findViewById(R.id.chronometer)
         btnStart = findViewById(R.id.btnStartWalk)
-        btnPause = findViewById(R.id.btnPauseWalk)
         btnEnd = findViewById(R.id.btnEndWalk)
         txtWalkDistance = findViewById(R.id.txtWalkDistance)
 
-        val txtWalkDog = findViewById<TextView>(R.id.txtWalkDog)
+        val txtWalkDog = findViewById<TextView?>(R.id.txtWalkDog)
+        txtWalkDog?.visibility = View.GONE
 
-        txtWalkRecommendedTime =
-            findViewById(R.id.txtWalkRecommendedTime)
+        txtWalkRecommendedTime = findViewById(R.id.txtWalkRecommendedTime)
+        txtWalkTodayTime = findViewById(R.id.txtWalkTodayTime)
+        txtWalkTodayDistance = findViewById(R.id.txtWalkTodayDistance)
+        txtWalkTodayAchievement = findViewById(R.id.txtWalkTodayAchievement)
+        progressWalkToday = findViewById(R.id.progressWalkToday)
 
-        txtWalkTodayTime =
-            findViewById(R.id.txtWalkTodayTime)
+        // 선택한 반려견 정보 불러오기
+        val prefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
 
-        txtWalkTodayDistance =
-            findViewById(R.id.txtWalkTodayDistance)
+        dogDocumentId =
+            intent.getStringExtra("dogDocumentId")
+                ?: prefs.getString("dogDocumentId", "") ?: ""
 
-        txtWalkTodayAchievement =
-            findViewById(R.id.txtWalkTodayAchievement)
+        dogName =
+            intent.getStringExtra("dogName")
+                ?: prefs.getString("dogName", "") ?: ""
 
-        progressWalkToday =
-            findViewById(R.id.progressWalkToday)
+        // 상단 메뉴 반려견 프로필 연결
+        updateTopDogProfile()
 
-        txtWalkDog.visibility = View.GONE
+        // 하단 메뉴 (MaterialCardView / TextView 모두 안전하게 동작하도록 View로 연결)
+        val navHome = findViewById<View>(R.id.navHome)
+        val navWalk = findViewById<View>(R.id.navWalk)
+        val navCalendar = findViewById<View>(R.id.navCalendar)
 
-        // 하단 메뉴
-        val navHome = findViewById<TextView>(R.id.navHome)
-        val navWalk = findViewById<TextView>(R.id.navWalk)
-        val navCalendar = findViewById<TextView>(R.id.navCalendar)
+        // 현재 화면(산책) 탭 활성화 스타일 적용
+        (navHome as? MaterialCardView)?.setCardBackgroundColor(Color.TRANSPARENT)
+        findViewById<TextView?>(R.id.tvHome)?.setTextColor(Color.parseColor("#7A7F7B"))
+        (navWalk as? MaterialCardView)?.setCardBackgroundColor(Color.parseColor("#355E47"))
+        findViewById<TextView?>(R.id.tvWalk)?.setTextColor(Color.WHITE)
+        (navCalendar as? MaterialCardView)?.setCardBackgroundColor(Color.TRANSPARENT)
+        findViewById<TextView?>(R.id.tvCalendar)?.setTextColor(Color.parseColor("#7A7F7B"))
 
         navHome.setOnClickListener {
             val intent = Intent(this, HomeActivity::class.java)
@@ -172,31 +202,24 @@ class WalkActivity : AppCompatActivity() {
             )
         }
 
-        // 선택한 반려견 정보
-        val prefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
-
-        dogDocumentId =
-            intent.getStringExtra("dogDocumentId")
-                ?: prefs.getString("dogDocumentId", "") ?: ""
-
-        dogName =
-            intent.getStringExtra("dogName")
-                ?: prefs.getString("dogName", "") ?: ""
-
         // 초기 버튼 상태
-        btnPause.isEnabled = false
+        btnStart.isEnabled = true
+        btnStart.text = "산책 시작하기"
         btnEnd.isEnabled = false
 
         updateDistanceText()
-
         loadTodayGoal()
 
         chronometer.setOnChronometerTickListener {
             updateTodayGoal()
         }
 
-        // 산책 시작
+        // 산책 시작 / 일시정지 토글 버튼
         btnStart.setOnClickListener {
+            if (isWalking) {
+                pauseWalking()
+                return@setOnClickListener
+            }
 
             if (dogDocumentId.isEmpty()) {
                 Toast.makeText(
@@ -204,7 +227,6 @@ class WalkActivity : AppCompatActivity() {
                     "먼저 홈 화면에서 강아지를 선택해주세요.",
                     Toast.LENGTH_SHORT
                 ).show()
-
                 return@setOnClickListener
             }
 
@@ -220,42 +242,6 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
-        // 산책 일시정지
-        btnPause.setOnClickListener {
-
-            if (isWalking) {
-
-                elapsedWalkTime =
-                    SystemClock.elapsedRealtime() - chronometer.base
-
-                chronometer.stop()
-
-                // 서비스에 일시정지 전달
-                val serviceIntent = Intent(
-                    this,
-                    WalkTrackingService::class.java
-                ).apply {
-                    action = WalkTrackingService.ACTION_PAUSE
-                }
-
-                startService(serviceIntent)
-
-                isWalking = false
-
-                btnStart.isEnabled = true
-                btnStart.text = "산책 다시 시작하기"
-                btnPause.isEnabled = false
-
-                updateTodayGoal()
-
-                Toast.makeText(
-                    this,
-                    "산책이 일시정지되었습니다.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
         // 산책 종료
         btnEnd.setOnClickListener {
 
@@ -266,7 +252,7 @@ class WalkActivity : AppCompatActivity() {
 
             chronometer.stop()
 
-        // GPS 측정 서비스 종료
+            // GPS 측정 서비스 종료
             stopService(
                 Intent(this, WalkTrackingService::class.java)
             )
@@ -279,12 +265,10 @@ class WalkActivity : AppCompatActivity() {
 
             btnStart.isEnabled = true
             btnStart.text = "산책 시작하기"
-            btnPause.isEnabled = false
             btnEnd.isEnabled = false
 
             // Firestore에 산책 기록 저장
             if (startTime != 0L) {
-
                 repository.saveWalk(
                     dogDocumentId = dogDocumentId,
                     dogName = dogName,
@@ -322,13 +306,44 @@ class WalkActivity : AppCompatActivity() {
                 WalkTrackingService.PREF_NAME,
                 MODE_PRIVATE
             )
-
             trackingPrefs.edit().clear().apply()
 
             chronometer.base = SystemClock.elapsedRealtime()
 
             updateDistanceText()
             updateTodayGoal()
+        }
+    }
+
+    // 상단바 반려견 프로필 갱신
+    private fun updateTopDogProfile() {
+        val txtTopDogName = findViewById<TextView?>(R.id.txtTopDogName)
+        val imgTopDogPhoto = findViewById<ImageView?>(R.id.imgTopDogPhoto)
+        val txtTopDogDefault = findViewById<TextView?>(R.id.txtTopDogDefault)
+
+        if (txtTopDogName != null && imgTopDogPhoto != null && txtTopDogDefault != null) {
+            if (dogDocumentId.isEmpty() || dogName.isEmpty()) {
+                txtTopDogName.text = "반려견 없음"
+                imgTopDogPhoto.visibility = View.GONE
+                txtTopDogDefault.visibility = View.VISIBLE
+            } else {
+                txtTopDogName.text = dogName
+                val topImageFile = File(filesDir, "dog_profiles/$dogDocumentId.jpg")
+                if (topImageFile.exists()) {
+                    val bitmap = BitmapFactory.decodeFile(topImageFile.absolutePath)
+                    if (bitmap != null) {
+                        imgTopDogPhoto.setImageBitmap(bitmap)
+                        imgTopDogPhoto.visibility = View.VISIBLE
+                        txtTopDogDefault.visibility = View.GONE
+                    } else {
+                        imgTopDogPhoto.visibility = View.GONE
+                        txtTopDogDefault.visibility = View.VISIBLE
+                    }
+                } else {
+                    imgTopDogPhoto.visibility = View.GONE
+                    txtTopDogDefault.visibility = View.VISIBLE
+                }
+            }
         }
     }
 
@@ -386,9 +401,8 @@ class WalkActivity : AppCompatActivity() {
             return
         }
 
-        btnStart.isEnabled = false
-        btnPause.isEnabled = true
-        btnPause.text = "산책 일시정지"
+        btnStart.isEnabled = true
+        btnStart.text = "산책 일시정지"
         btnEnd.isEnabled = true
 
         updateTodayGoal()
@@ -396,6 +410,37 @@ class WalkActivity : AppCompatActivity() {
         Toast.makeText(
             this,
             "산책을 시작합니다.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    // 산책 일시정지
+    private fun pauseWalking() {
+
+        elapsedWalkTime =
+            SystemClock.elapsedRealtime() - chronometer.base
+
+        chronometer.stop()
+
+        val serviceIntent = Intent(
+            this,
+            WalkTrackingService::class.java
+        ).apply {
+            action = WalkTrackingService.ACTION_PAUSE
+        }
+
+        startService(serviceIntent)
+
+        isWalking = false
+
+        btnStart.isEnabled = true
+        btnStart.text = "산책 다시 시작하기"
+
+        updateTodayGoal()
+
+        Toast.makeText(
+            this,
+            "산책이 일시정지되었습니다.",
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -415,20 +460,6 @@ class WalkActivity : AppCompatActivity() {
 
         return fineGranted || coarseGranted
     }
-    // 알림 권한 요청
-    private val notificationPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-
-            if (isGranted) {
-                Toast.makeText(
-                    this,
-                    "산책 측정 알림이 허용되었습니다.",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
 
     // 오늘의 산책 목표 불러오기
     private fun loadTodayGoal() {
@@ -618,8 +649,8 @@ class WalkActivity : AppCompatActivity() {
 
             chronometer.start()
 
-            btnStart.isEnabled = false
-            btnPause.isEnabled = true
+            btnStart.isEnabled = true
+            btnStart.text = "산책 일시정지"
             btnEnd.isEnabled = true
 
         } else {
@@ -630,7 +661,6 @@ class WalkActivity : AppCompatActivity() {
                 SystemClock.elapsedRealtime() - elapsedWalkTime
 
             btnStart.isEnabled = true
-            btnPause.isEnabled = false
             btnEnd.isEnabled = elapsedWalkTime > 0L
 
             btnStart.text = if (elapsedWalkTime > 0L) {
@@ -644,9 +674,10 @@ class WalkActivity : AppCompatActivity() {
         updateTodayGoal()
     }
 
-    // 화면에 다시 진입했을 때 서비스 데이터 복원
+    // 화면에 다시 진입했을 때 서비스 데이터 및 상단바 복원
     override fun onResume() {
         super.onResume()
+        updateTopDogProfile()
         restoreTrackingState()
     }
 

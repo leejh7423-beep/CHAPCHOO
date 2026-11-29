@@ -2,6 +2,7 @@ package com.ljh.formydog
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +19,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.card.MaterialCardView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -105,57 +107,82 @@ class CalendarActivity : AppCompatActivity() {
         btnSelectPhoto = findViewById(R.id.btnSelectPhoto)
 
 
-        // 하단 메뉴
-        val navHome = findViewById<TextView>(R.id.navHome)
-        val navWalk = findViewById<TextView>(R.id.navWalk)
-        val navCalendar = findViewById<TextView>(R.id.navCalendar)
+        val topPrefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
+        val topDogId = topPrefs.getString("dogDocumentId", "") ?: ""
+        val topDogName = topPrefs.getString("dogName", "") ?: ""
 
+        val txtTopDogName = findViewById<TextView?>(R.id.txtTopDogName)
+        val imgTopDogPhoto = findViewById<ImageView?>(R.id.imgTopDogPhoto)
+        val txtTopDogDefault = findViewById<TextView?>(R.id.txtTopDogDefault)
+
+        if (txtTopDogName != null && imgTopDogPhoto != null && txtTopDogDefault != null) {
+            if (topDogId.isEmpty() || topDogName.isEmpty()) {
+                txtTopDogName.text = "반려견 없음"
+                imgTopDogPhoto.visibility = View.GONE
+                txtTopDogDefault.visibility = View.VISIBLE
+            } else {
+                txtTopDogName.text = topDogName
+                val topImageFile = File(filesDir, "dog_profiles/$topDogId.jpg")
+                if (topImageFile.exists()) {
+                    val bitmap = BitmapFactory.decodeFile(topImageFile.absolutePath)
+                    if (bitmap != null) {
+                        imgTopDogPhoto.setImageBitmap(bitmap)
+                        imgTopDogPhoto.visibility = View.VISIBLE
+                        txtTopDogDefault.visibility = View.GONE
+                    } else {
+                        imgTopDogPhoto.visibility = View.GONE
+                        txtTopDogDefault.visibility = View.VISIBLE
+                    }
+                } else {
+                    imgTopDogPhoto.visibility = View.GONE
+                    txtTopDogDefault.visibility = View.VISIBLE
+                }
+            }
+        }
+
+        // 하단 메뉴 (MaterialCardView로 연결)
+        val navHome = findViewById<MaterialCardView>(R.id.navHome)
+        val navWalk = findViewById<MaterialCardView>(R.id.navWalk)
+        val navCalendar = findViewById<MaterialCardView>(R.id.navCalendar)
+
+        val tvHome = findViewById<TextView?>(R.id.tvHome)
+        val tvWalk = findViewById<TextView?>(R.id.tvWalk)
+        val tvCalendar = findViewById<TextView?>(R.id.tvCalendar)
+
+        // 현재 화면(캘린더) 탭 활성화
+        navHome.setCardBackgroundColor(Color.TRANSPARENT)
+        tvHome?.setTextColor(Color.parseColor("#7A7F7B"))
+        navWalk.setCardBackgroundColor(Color.TRANSPARENT)
+        tvWalk?.setTextColor(Color.parseColor("#7A7F7B"))
+        navCalendar.setCardBackgroundColor(Color.parseColor("#355E47"))
+        tvCalendar?.setTextColor(Color.WHITE)
 
         // 홈 화면 이동
         navHome.setOnClickListener {
-
             val intent = Intent(this, HomeActivity::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
             startActivity(intent)
         }
 
-
         // 산책 화면 이동
         navWalk.setOnClickListener {
-
-            val prefs = getSharedPreferences(
-                "DogInfo",
-                MODE_PRIVATE
-            )
-
-            val dogDocumentId =
-                prefs.getString("dogDocumentId", null)
-
-            val dogName =
-                prefs.getString("dogName", "")
+            val prefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
+            val dogDocumentId = prefs.getString("dogDocumentId", null)
+            val dogName = prefs.getString("dogName", "")
 
             if (dogDocumentId.isNullOrEmpty()) {
-
                 Toast.makeText(
                     this,
                     "홈 화면에서 강아지를 먼저 선택해주세요.",
                     Toast.LENGTH_SHORT
                 ).show()
-
             } else {
-
-                val intent = Intent(
-                    this,
-                    WalkActivity::class.java
-                )
-
+                val intent = Intent(this, WalkActivity::class.java)
                 intent.putExtra("dogDocumentId", dogDocumentId)
                 intent.putExtra("dogName", dogName)
-
                 startActivity(intent)
             }
         }
-
 
         // 현재 캘린더 화면
         navCalendar.setOnClickListener {
