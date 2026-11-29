@@ -1,127 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp">
 
-    <LinearLayout
+    <!-- 화면 제목 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="포마독 강아지 프로필"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <!-- 강아지 정보 표시 -->
+    <TextView
+        android:id="@+id/txtProfile"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="12dp">
+        android:layout_marginTop="30dp"
+        android:text="강아지 정보"
+        android:textSize="20sp" />
 
-        <!-- 왼쪽: 앱 아이콘 뱃지 + ForMyDog -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                app:cardCornerRadius="10dp"
-                app:cardBackgroundColor="#355E47"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="🐾"
-                    android:textSize="16sp"
-                    android:textColor="#FFFFFF" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:text="ForMyDog"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                android:textColor="#222723" />
-        </LinearLayout>
-
-        <!-- 오른쪽: 선택된 강아지 사진 + 이름 알약 카드 -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardTopDogProfile"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            app:cardCornerRadius="19dp"
-            app:cardBackgroundColor="#FFFFFF"
-            app:strokeColor="#EAE8E1"
-            app:strokeWidth="1dp"
-            app:cardElevation="1dp">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingStart="5dp"
-                android:paddingEnd="14dp">
-
-                <!-- 원형 강아지 프로필 사진 -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    app:cardCornerRadius="14dp"
-                    app:cardBackgroundColor="#F0EFE9"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent">
-
-                        <ImageView
-                            android:id="@+id/imgTopDogPhoto"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/txtTopDogDefault"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:text="🐶"
-                            android:textSize="14sp" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 선택된 강아지 이름 -->
-                <TextView
-                    android:id="@+id/txtTopDogName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:maxWidth="100dp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:text="반려견 없음"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="#2E3530" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-    </LinearLayout>
-
-    <!-- 하단 얇은 구분선 -->
-    <View
+    <!-- 이전 화면으로 돌아가기 -->
+    <Button
+        android:id="@+id/btnBack"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="#E5E3DC" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="뒤로 가기" />
 
 </LinearLayout>

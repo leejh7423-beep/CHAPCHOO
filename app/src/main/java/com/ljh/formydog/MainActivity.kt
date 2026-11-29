@@ -15,37 +15,40 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // XML에 만든 화면 요소 가져오기
-        val name = findViewById<EditText>(R.id.editDogName)
-        val age = findViewById<EditText>(R.id.editDogAge)
-        val weight = findViewById<EditText>(R.id.editDogWeight)
+        // 반려견 이름, 나이, 몸무게 입력칸
+        val dogName = findViewById<EditText>(R.id.editDogName)
+        val dogAge = findViewById<EditText>(R.id.editDogAge)
+        val dogWeight = findViewById<EditText>(R.id.editDogWeight)
 
-        val btnSave = findViewById<Button>(R.id.btnSave)
-        val result = findViewById<TextView>(R.id.txtResult)
+        val saveButton = findViewById<Button>(R.id.btnSave)
+        val resultText = findViewById<TextView>(R.id.txtResult)
 
-        // 저장 버튼 클릭 이벤트
-        btnSave.setOnClickListener {
+        // 저장 버튼을 누르면 입력한 내용 확인
+        saveButton.setOnClickListener {
 
-            val dogName = name.text.toString()
-            val dogAge = age.text.toString()
-            val dogWeight = weight.text.toString()
+            val name = dogName.text.toString()
+            val age = dogAge.text.toString()
+            val weight = dogWeight.text.toString()
 
-            if (dogName == "" || dogAge == "" || dogWeight == "") {
+            // 하나라도 입력하지 않았다면 안내 메시지 표시
+            if (name == "" || age == "" || weight == "") {
 
-                Toast.makeText(this, "모든 정보를 입력해주세요.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this,
+                    "모든 정보를 입력해주세요.",
+                    Toast.LENGTH_SHORT
+                ).show()
 
             } else {
 
-                // 새로운 화면으로 이동하기 위한 Intent 생성
-                val intent = Intent(this, ProfileActivity::class.java)
+                // 입력한 반려견 정보를 다음 화면으로 보내기
+                val nextScreen = Intent(this, ProfileActivity::class.java)
 
-                // 강아지 정보 전달
-                intent.putExtra("name", dogName)
-                intent.putExtra("age", dogAge)
-                intent.putExtra("weight", dogWeight)
+                nextScreen.putExtra("name", name)
+                nextScreen.putExtra("age", age)
+                nextScreen.putExtra("weight", weight)
 
-                // 화면 이동
-                startActivity(intent)
+                startActivity(nextScreen)
             }
         }
     }

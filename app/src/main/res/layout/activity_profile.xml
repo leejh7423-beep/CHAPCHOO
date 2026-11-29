@@ -6,6 +6,7 @@
     android:orientation="vertical"
     android:padding="24dp">
 
+    <!-- 화면 제목 -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -13,6 +14,7 @@
         android:textSize="24sp"
         android:textStyle="bold" />
 
+    <!-- 강아지 정보 -->
     <TextView
         android:id="@+id/txtProfile"
         android:layout_width="match_parent"
@@ -21,6 +23,7 @@
         android:text="강아지 정보"
         android:textSize="20sp" />
 
+    <!-- 뒤로 가기 버튼 -->
     <Button
         android:id="@+id/btnBack"
         android:layout_width="match_parent"

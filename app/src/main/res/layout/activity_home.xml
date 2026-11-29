@@ -6,7 +6,6 @@
     android:orientation="vertical"
     android:background="#FFFFFF">
 
-    <!-- 메인 화면 스크롤 영역 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -17,173 +16,169 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="20dp">
 
             <!-- 화면 제목 -->
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="반려견 선택"
+                android:text="반려견 선택 🐾"
+                android:textColor="#344638"
                 android:textSize="24sp"
                 android:textStyle="bold"
-                android:textColor="#344638" />
+                android:gravity="center"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="12dp" />
 
             <!-- 등록된 반려견 수 -->
             <TextView
                 android:id="@+id/txtDogCount"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="등록된 반려견 0마리"
-                android:textSize="14sp"
                 android:textColor="#777777"
-                android:layout_marginTop="12dp" />
+                android:textSize="14sp"
+                android:gravity="center"
+                android:layout_marginBottom="24dp" />
 
-            <!-- 안내 문구 -->
+            <!-- 반려견 선택 안내 -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="오늘 함께 산책할 반려견을 선택해주세요."
-                android:textSize="14sp"
-                android:textColor="#777777"
-                android:layout_marginTop="20dp" />
+                android:text="함께할 반려견을 선택해주세요."
+                android:textColor="#344638"
+                android:textSize="16sp"
+                android:gravity="center"
+                android:layout_marginBottom="16dp" />
 
-            <!-- 반려견 선택 카드 -->
+            <!-- 반려견 정보 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="16dp"
-                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:padding="20dp"
                 android:background="#F1F7ED">
 
-                <!-- 이전 반려견 버튼 -->
-                <Button
-                    android:id="@+id/btnPrevDog"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:text="◀"
-                    android:textSize="14sp"
-                    android:textColor="#344638"
-                    android:backgroundTint="#DCE8D5"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:padding="0dp" />
-
-                <!-- 반려견 정보 -->
+                <!-- 이전 반려견과 다음 반려견 선택 -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
                     android:gravity="center"
-                    android:padding="12dp">
+                    android:orientation="horizontal">
 
+                    <Button
+                        android:id="@+id/btnPrevDog"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:text="‹"
+                        android:textSize="24sp"
+                        android:textColor="#344638"
+                        android:backgroundTint="#C9E5BC" />
 
-                    <!-- 반려견 프로필 영역 -->
+                    <!-- 반려견 사진 -->
                     <FrameLayout
-                        android:layout_width="110dp"
-                        android:layout_height="110dp"
-                        android:layout_gravity="center">
+                        android:layout_width="180dp"
+                        android:layout_height="180dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp">
 
-                        <!-- 등록한 사진 -->
                         <ImageView
                             android:id="@+id/imgHomeDogProfile"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
                             android:visibility="gone"
-                            android:contentDescription="반려견 프로필 사진" />
+                            android:contentDescription="반려견 사진" />
 
-                        <!-- 기본 강아지 프로필 -->
+                        <!-- 사진이 없을 때 보여주는 그림 -->
                         <TextView
                             android:id="@+id/txtDefaultDogProfile"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:text="🐶"
-                            android:textSize="65sp"
-                            android:background="#DCE8D5" />
+                            android:textSize="72sp" />
 
                     </FrameLayout>
 
-
-                    <!-- 반려견 이름 -->
-                    <TextView
-                        android:id="@+id/txtDogName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="반려견 이름"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
+                    <Button
+                        android:id="@+id/btnNextDog"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:text="›"
+                        android:textSize="24sp"
                         android:textColor="#344638"
-                        android:layout_marginTop="8dp" />
-
-                    <!-- 반려견 정보 -->
-                    <TextView
-                        android:id="@+id/txtDogInfo"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="소형견 · 3살 · 5kg"
-                        android:textSize="14sp"
-                        android:textColor="#777777"
-                        android:layout_marginTop="6dp" />
-
-                    <!-- 반려견 순서 -->
-                    <TextView
-                        android:id="@+id/txtDogIndex"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="1 / 1"
-                        android:textSize="13sp"
-                        android:textColor="#777777"
-                        android:layout_marginTop="8dp" />
+                        android:backgroundTint="#C9E5BC" />
 
                 </LinearLayout>
 
-                <!-- 다음 반려견 버튼 -->
-                <Button
-                    android:id="@+id/btnNextDog"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:text="▶"
-                    android:textSize="14sp"
+                <!-- 선택한 반려견 이름 -->
+                <TextView
+                    android:id="@+id/txtHomeDogName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="반려견 이름"
                     android:textColor="#344638"
-                    android:backgroundTint="#DCE8D5"
-                    android:minWidth="0dp"
-                    android:minHeight="0dp"
-                    android:padding="0dp" />
+                    android:textSize="22sp"
+                    android:textStyle="bold"
+                    android:gravity="center"
+                    android:layout_marginTop="20dp" />
+
+                <!-- 반려견 나이와 몸무게 -->
+                <TextView
+                    android:id="@+id/txtHomeDogInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="나이 · 몸무게"
+                    android:textColor="#666666"
+                    android:textSize="15sp"
+                    android:gravity="center"
+                    android:layout_marginTop="8dp" />
+
+                <!-- 현재 선택한 반려견 순서 -->
+                <TextView
+                    android:id="@+id/txtDogIndex"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1 / 1"
+                    android:textColor="#777777"
+                    android:textSize="13sp"
+                    android:gravity="center"
+                    android:layout_marginTop="12dp" />
 
             </LinearLayout>
 
-            <!-- 산책 기록 버튼 -->
+            <!-- 산책 기록 조회 -->
             <Button
                 android:id="@+id/btnWalkHistory"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="주간 산책 기록"
+                android:text="산책 기록 조회"
+                android:textColor="#FFFFFF"
                 android:textSize="16sp"
-                android:textColor="#344638"
-                android:backgroundTint="#DCE8D5"
-                android:layout_marginTop="16dp" />
+                android:backgroundTint="#344638"
+                android:layout_marginTop="24dp" />
 
-            <!-- 반려견 추가 등록 버튼 -->
+            <!-- 반려견 추가 및 관리 -->
             <Button
                 android:id="@+id/btnAddDog"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="반려견 정보 수정 "
+                android:text="반려견 추가 및 관리"
+                android:textColor="#344638"
                 android:textSize="16sp"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#6D9B72"
+                android:backgroundTint="#C9E5BC"
                 android:layout_marginTop="12dp" />
 
         </LinearLayout>
 
     </ScrollView>
 
-    <!-- 하단 메뉴 -->
+    <!-- 아래쪽 메뉴 -->
     <include
-        layout="@layout/bottom_navigation" />
+        layout="@layout/bottom_navigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 
 </LinearLayout>

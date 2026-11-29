@@ -8,39 +8,42 @@
     android:background="#FFFFFF"
     android:elevation="8dp">
 
+    <!-- 홈 화면으로 이동 -->
     <TextView
         android:id="@+id/navHome"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="🏠\n홈"
+        android:text="🏠&#10;홈"
         android:textSize="14sp"
         android:textColor="#555555"
         android:clickable="true"
         android:focusable="true"
         android:background="?attr/selectableItemBackground" />
 
+    <!-- 산책 화면으로 이동 -->
     <TextView
         android:id="@+id/navWalk"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="🐾\n산책"
+        android:text="🐾&#10;산책"
         android:textSize="14sp"
         android:textColor="#555555"
         android:clickable="true"
         android:focusable="true"
         android:background="?attr/selectableItemBackground" />
 
+    <!-- 캘린더 화면으로 이동 -->
     <TextView
         android:id="@+id/navCalendar"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="📅\n캘린더"
+        android:text="📅&#10;캘린더"
         android:textSize="14sp"
         android:textColor="#555555"
         android:clickable="true"

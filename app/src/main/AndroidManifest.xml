@@ -1,16 +1,17 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 위치 권한 -->
+    <!-- 현재 위치를 이용해 산책 거리 측정 -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Foreground Service 권한 -->
+    <!-- 산책 중에도 측정이 계속되도록 설정 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
-    <!-- Android 13 이상 알림 권한 -->
+    <!-- 산책 중 알림 표시 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -23,45 +24,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.ForMyDog">
 
-        <activity
-            android:name=".WalkHistoryActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".RegisterActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".DogManageActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".CalendarActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".data.WalkActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".HomeActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".MainActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".ProfileActivity"
-            android:exported="false" />
-
-        <!-- 산책 GPS 측정 서비스 -->
-        <service
-            android:name=".WalkTrackingService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="location" />
-
+        <!-- 로그인 화면 -->
         <activity
             android:name=".LoginActivity"
             android:exported="true">
@@ -72,6 +35,47 @@
             </intent-filter>
 
         </activity>
+
+        <!-- 반려견 정보 입력 화면 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+
+        <!-- 반려견 정보 확인 화면 -->
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false" />
+
+        <!-- 홈 화면 -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="false" />
+
+        <!-- 반려견 관리 화면 -->
+        <activity
+            android:name=".DogManageActivity"
+            android:exported="false" />
+
+        <!-- 산책 화면 -->
+        <activity
+            android:name=".data.WalkActivity"
+            android:exported="false" />
+
+        <!-- 산책 기록 화면 -->
+        <activity
+            android:name=".data.WalkHistoryActivity"
+            android:exported="false" />
+
+        <!-- 달력 화면 -->
+        <activity
+            android:name=".CalendarActivity"
+            android:exported="false" />
+
+        <!-- 산책 중 시간과 거리 측정 -->
+        <service
+            android:name=".WalkTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
     </application>
 

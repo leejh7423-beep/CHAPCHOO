@@ -11,22 +11,22 @@ class ProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile)
 
-        // 화면 요소 연결
-        val txtProfile = findViewById<TextView>(R.id.txtProfile)
-        val btnBack = findViewById<Button>(R.id.btnBack)
+        // 화면에 있는 글자와 버튼 가져오기
+        val profileText = findViewById<TextView>(R.id.txtProfile)
+        val backButton = findViewById<Button>(R.id.btnBack)
 
-        // 이전 화면에서 전달한 정보 가져오기
-        val name = intent.getStringExtra("name")
-        val age = intent.getStringExtra("age")
-        val weight = intent.getStringExtra("weight")
+        // 앞 화면에서 받은 반려견 정보
+        val dogName = intent.getStringExtra("name")
+        val dogAge = intent.getStringExtra("age")
+        val dogWeight = intent.getStringExtra("weight")
 
-        // 전달받은 정보 출력
-        txtProfile.text = "강아지 이름: $name\n" +
-                "강아지 나이: ${age}살\n" +
-                "강아지 몸무게: ${weight}kg"
+        // 반려견 정보 화면에 보여주기
+        profileText.text = "강아지 이름: $dogName\n" +
+                "강아지 나이: ${dogAge}살\n" +
+                "강아지 몸무게: ${dogWeight}kg"
 
-        // 뒤로 가기 버튼
-        btnBack.setOnClickListener {
+        // 버튼을 누르면 이전 화면으로 돌아가기
+        backButton.setOnClickListener {
             finish()
         }
     }

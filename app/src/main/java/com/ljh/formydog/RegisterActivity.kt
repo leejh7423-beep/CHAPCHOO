@@ -10,74 +10,76 @@ import com.google.firebase.auth.FirebaseAuth
 
 class RegisterActivity : AppCompatActivity() {
 
-    private lateinit var auth: FirebaseAuth
+    private lateinit var firebaseAuth: FirebaseAuth
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_register)
 
-        // Firebase 인증 객체 연결
-        auth = FirebaseAuth.getInstance()
+        // Firebase 회원가입 기능 가져오기
+        firebaseAuth = FirebaseAuth.getInstance()
 
-        // 화면 요소 연결
-        val email = findViewById<EditText>(R.id.editRegisterEmail)
-        val password = findViewById<EditText>(R.id.editRegisterPassword)
-        val passwordCheck = findViewById<EditText>(R.id.editRegisterPasswordCheck)
+        // 화면에 있는 입력칸과 버튼 가져오기
+        val emailInput = findViewById<EditText>(R.id.editRegisterEmail)
+        val passwordInput = findViewById<EditText>(R.id.editRegisterPassword)
+        val passwordCheckInput = findViewById<EditText>(R.id.editRegisterPasswordCheck)
 
-        val btnRegister = findViewById<Button>(R.id.btnRegisterSubmit)
-        val message = findViewById<TextView>(R.id.txtRegisterMessage)
+        val registerButton = findViewById<Button>(R.id.btnRegisterSubmit)
+        val messageText = findViewById<TextView>(R.id.txtRegisterMessage)
 
-        // 회원가입 버튼 클릭
-        btnRegister.setOnClickListener {
+        // 회원가입 버튼을 누르면 실행
+        registerButton.setOnClickListener {
 
-            // 입력한 값 가져오기
-            val userEmail = email.text.toString().trim()
-            val userPassword = password.text.toString()
-            val checkPassword = passwordCheck.text.toString()
+            // 입력한 이메일과 비밀번호 가져오기
+            val email = emailInput.text.toString().trim()
+            val password = passwordInput.text.toString()
+            val checkPassword = passwordCheckInput.text.toString()
 
-            // 빈칸 확인
-            if (userEmail.isEmpty() ||
-                userPassword.isEmpty() ||
+            // 입력하지 않은 항목이 있는지 확인
+            if (email.isEmpty() ||
+                password.isEmpty() ||
                 checkPassword.isEmpty()) {
 
-                message.text = "모든 항목을 입력해주세요."
-
+                messageText.text = "모든 항목을 입력해주세요."
             }
-            // 비밀번호 일치 확인
-            else if (userPassword != checkPassword) {
 
-                message.text = "비밀번호가 일치하지 않습니다."
+            // 두 비밀번호가 같은지 확인
+            else if (password != checkPassword) {
 
+                messageText.text = "비밀번호가 일치하지 않습니다."
             }
-            // 비밀번호 길이 확인
-            else if (userPassword.length < 6) {
 
-                message.text = "비밀번호는 6자리 이상 입력해주세요."
+            // 비밀번호가 6자리 이상인지 확인
+            else if (password.length < 6) {
 
+                messageText.text = "비밀번호는 6자리 이상 입력해주세요."
             }
+
             else {
 
-                // Firebase 회원가입 요청
-                auth.createUserWithEmailAndPassword(
-                    userEmail,
-                    userPassword
-                ).addOnCompleteListener(this) { task ->
+                // 입력한 정보로 Firebase 회원가입하기
+                firebaseAuth.createUserWithEmailAndPassword(
+                    email,
+                    password
+                ).addOnCompleteListener(this) { result ->
 
-                    if (task.isSuccessful) {
+                    if (result.isSuccessful) {
 
+                        // 회원가입이 성공하면 안내 메시지 보여주기
                         Toast.makeText(
                             this,
                             "회원가입 성공!",
                             Toast.LENGTH_SHORT
                         ).show()
 
-                        // 회원가입 화면 종료 후 로그인 화면으로 돌아가기
+                        // 로그인 화면으로 돌아가기
                         finish()
 
                     } else {
 
-                        message.text = "회원가입 실패: ${
-                            task.exception?.message ?: "다시 시도해주세요."
+                        // 회원가입에 실패한 이유 보여주기
+                        messageText.text = "회원가입 실패: ${
+                            result.exception?.message ?: "다시 시도해주세요."
                         }"
                     }
                 }

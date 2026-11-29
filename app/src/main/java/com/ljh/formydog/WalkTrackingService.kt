@@ -15,23 +15,32 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.google.android.gms.location.*
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 
 class WalkTrackingService : Service() {
 
     companion object {
+
+        // 산책 시작, 일시정지, 종료, 정보 보내기
         const val ACTION_START = "com.ljh.formydog.ACTION_START"
         const val ACTION_PAUSE = "com.ljh.formydog.ACTION_PAUSE"
         const val ACTION_STOP = "com.ljh.formydog.ACTION_STOP"
         const val ACTION_UPDATE = "com.ljh.formydog.ACTION_UPDATE"
 
+        // 다른 화면과 주고받는 정보 이름
         const val EXTRA_ELAPSED_TIME = "elapsedTime"
         const val EXTRA_DISTANCE = "distance"
         const val EXTRA_START_TIME = "startTime"
 
+        // 산책 중 표시할 알림 설정
         private const val CHANNEL_ID = "walk_tracking_channel"
         private const val NOTIFICATION_ID = 1001
 
+        // 산책 기록을 휴대폰에 저장할 때 사용하는 이름
         const val PREF_NAME = "WalkTracking"
         const val KEY_ELAPSED_TIME = "elapsedWalkTime"
         const val KEY_DISTANCE = "totalDistance"
@@ -39,53 +48,35 @@ class WalkTrackingService : Service() {
         const val KEY_IS_WALKING = "isWalking"
     }
 
-    private lateinit var fusedLocationClient: FusedLocationProviderClient
+    // 현재 위치를 가져오는 기능
+    private lateinit var locationClient:
+            com.google.android.gms.location.FusedLocationProviderClient
 
-    private var elapsedWalkTime = 0L
-    private var totalDistance = 0f
-    private var trackingStartTime = 0L
+    // 위치와 이전 위치 정보
+    private var locationCallback: LocationCallback? = null
     private var previousLocation: Location? = null
 
     private val handler = Handler(Looper.getMainLooper())
 
-    private val timerRunnable = object : Runnable {
-        override fun run() {
-            if (trackingStartTime != 0L) {
-                val currentElapsed =
-                    elapsedWalkTime +
-                            (SystemClock.elapsedRealtime() - trackingStartTime)
+    // 산책 시간과 이동 거리
+    private var walkTime = 0L
+    private var walkDistance = 0f
+    private var startClock = 0L
+    private var startTime = 0L
 
-                saveTrackingData(currentElapsed, totalDistance)
-                sendTrackingUpdate(currentElapsed, totalDistance)
+    // 1초마다 산책 시간 갱신하기
+    private val timer = object : Runnable {
+
+        override fun run() {
+
+            if (startClock != 0L) {
+
+                val nowTime = walkTime +
+                        (SystemClock.elapsedRealtime() - startClock)
+
+                sendWalkInfo(nowTime, walkDistance)
 
                 handler.postDelayed(this, 1000)
-            }
-        }
-    }
-
-    private val locationCallback = object : LocationCallback() {
-        override fun onLocationResult(result: LocationResult) {
-            for (location in result.locations) {
-
-                if (location.accuracy > 20f) continue
-
-                val previous = previousLocation
-
-                if (previous != null) {
-                    val distance = previous.distanceTo(location)
-
-                    if (distance >= 1f) {
-                        totalDistance += distance
-                    }
-                }
-
-                previousLocation = location
-
-                val currentElapsed =
-                    elapsedWalkTime +
-                            (SystemClock.elapsedRealtime() - trackingStartTime)
-
-                sendTrackingUpdate(currentElapsed, totalDistance)
             }
         }
     }
@@ -93,10 +84,12 @@ class WalkTrackingService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        fusedLocationClient =
+        // 현재 위치를 가져오는 기능 준비하기
+        locationClient =
             LocationServices.getFusedLocationProviderClient(this)
 
-        createNotificationChannel()
+        // 산책 알림 준비하기
+        makeNotificationChannel()
     }
 
     override fun onStartCommand(
@@ -106,185 +99,264 @@ class WalkTrackingService : Service() {
     ): Int {
 
         when (intent?.action) {
-            ACTION_START -> startTracking(intent)
-            ACTION_PAUSE -> pauseTracking()
-            ACTION_STOP -> stopTracking()
+
+            // 산책 시작
+            ACTION_START -> {
+
+                val savedTime = intent.getLongExtra(
+                    EXTRA_ELAPSED_TIME,
+                    0L
+                )
+
+                val savedDistance = intent.getFloatExtra(
+                    EXTRA_DISTANCE,
+                    0f
+                )
+
+                val savedStartTime = intent.getLongExtra(
+                    EXTRA_START_TIME,
+                    0L
+                )
+
+                startWalking(
+                    savedTime,
+                    savedDistance,
+                    savedStartTime
+                )
+            }
+
+            // 산책 일시정지
+            ACTION_PAUSE -> {
+                pauseWalking()
+            }
+
+            // 산책 종료
+            ACTION_STOP -> {
+                stopWalking()
+            }
         }
 
         return START_NOT_STICKY
     }
 
-    // 산책 시작 및 재개
-    private fun startTracking(intent: Intent) {
+    // 산책 측정 시작하기
+    private fun startWalking(
+        savedTime: Long,
+        savedDistance: Float,
+        savedStartTime: Long
+    ) {
 
-        elapsedWalkTime =
-            intent.getLongExtra(EXTRA_ELAPSED_TIME, elapsedWalkTime)
+        walkTime = savedTime
+        walkDistance = savedDistance
 
-        totalDistance =
-            intent.getFloatExtra(EXTRA_DISTANCE, totalDistance)
+        if (savedStartTime != 0L) {
+            startTime = savedStartTime
+        }
 
-        trackingStartTime = SystemClock.elapsedRealtime()
+        // 현재부터 산책 시간 측정하기
+        startClock = SystemClock.elapsedRealtime()
 
-        val savedStartTime =
-            intent.getLongExtra(EXTRA_START_TIME, 0L)
-
-        saveTrackingData(
-            elapsedWalkTime,
-            totalDistance,
-            savedStartTime
-        )
-
+        // 다른 화면에서도 산책이 계속 측정되도록 알림 표시하기
         startForeground(
             NOTIFICATION_ID,
-            createNotification()
+            makeNotification()
         )
 
         previousLocation = null
 
-        startLocationUpdates()
+        saveWalkInfo()
+        startLocation()
 
-        handler.removeCallbacks(timerRunnable)
-        handler.post(timerRunnable)
+        handler.removeCallbacks(timer)
+        handler.post(timer)
     }
 
-    // GPS 위치 측정
-    private fun startLocationUpdates() {
+    // 5초마다 현재 위치 확인하기
+    private fun startLocation() {
 
-        val hasFineLocation =
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+        val fineAllowed = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 
-        val hasCoarseLocation =
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+        val coarseAllowed = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
 
-        if (!hasFineLocation && !hasCoarseLocation) {
-            stopSelf()
+        // 위치 권한이 없으면 위치 측정하지 않기
+        if (!fineAllowed && !coarseAllowed) {
             return
         }
 
-        val locationRequest =
-            LocationRequest.Builder(
-                Priority.PRIORITY_HIGH_ACCURACY,
-                5000L
-            )
-                .setMinUpdateIntervalMillis(5000L)
-                .build()
+        // 5초 간격으로 위치 가져오기
+        val request = LocationRequest.Builder(
+            Priority.PRIORITY_HIGH_ACCURACY,
+            5000L
+        )
+            .setMinUpdateIntervalMillis(5000L)
+            .build()
+
+        locationCallback = object : LocationCallback() {
+
+            override fun onLocationResult(result: LocationResult) {
+
+                for (location in result.locations) {
+
+                    // 위치 오차가 20m보다 크면 사용하지 않기
+                    if (location.accuracy > 20f) {
+                        continue
+                    }
+
+                    val beforeLocation = previousLocation
+
+                    if (beforeLocation != null) {
+
+                        // 이전 위치와 현재 위치 사이의 거리 계산하기
+                        val distance = beforeLocation.distanceTo(location)
+
+                        // 1m 이상 이동했을 때만 거리 더하기
+                        if (distance >= 1f) {
+                            walkDistance += distance
+                        }
+                    }
+
+                    previousLocation = location
+
+                    saveWalkInfo()
+
+                    val nowTime = walkTime +
+                            (SystemClock.elapsedRealtime() - startClock)
+
+                    sendWalkInfo(nowTime, walkDistance)
+                }
+            }
+        }
 
         try {
-            fusedLocationClient.requestLocationUpdates(
-                locationRequest,
-                locationCallback,
+
+            locationClient.requestLocationUpdates(
+                request,
+                locationCallback!!,
                 Looper.getMainLooper()
             )
+
         } catch (e: SecurityException) {
-            stopSelf()
+
+            // 위치 권한이 없으면 위치 측정하지 않기
         }
     }
 
-    // 산책 일시정지
-    private fun pauseTracking() {
+    // 산책 일시정지하기
+    private fun pauseWalking() {
 
-        if (trackingStartTime != 0L) {
-            elapsedWalkTime +=
-                SystemClock.elapsedRealtime() - trackingStartTime
+        if (startClock != 0L) {
+
+            walkTime +=
+                SystemClock.elapsedRealtime() - startClock
+
+            startClock = 0L
         }
 
-        trackingStartTime = 0L
+        handler.removeCallbacks(timer)
 
-        handler.removeCallbacks(timerRunnable)
-        fusedLocationClient.removeLocationUpdates(locationCallback)
+        locationCallback?.let {
+            locationClient.removeLocationUpdates(it)
+        }
 
+        locationCallback = null
         previousLocation = null
 
-        saveTrackingData(elapsedWalkTime, totalDistance)
-        sendTrackingUpdate(elapsedWalkTime, totalDistance)
+        saveWalkInfo()
+
+        sendWalkInfo(walkTime, walkDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    // 산책 종료
-    private fun stopTracking() {
+    // 산책 측정 종료하기
+    private fun stopWalking() {
 
-        if (trackingStartTime != 0L) {
-            elapsedWalkTime +=
-                SystemClock.elapsedRealtime() - trackingStartTime
+        if (startClock != 0L) {
+
+            walkTime +=
+                SystemClock.elapsedRealtime() - startClock
+
+            startClock = 0L
         }
 
-        trackingStartTime = 0L
+        handler.removeCallbacks(timer)
 
-        handler.removeCallbacks(timerRunnable)
-        fusedLocationClient.removeLocationUpdates(locationCallback)
+        locationCallback?.let {
+            locationClient.removeLocationUpdates(it)
+        }
 
+        locationCallback = null
         previousLocation = null
 
-        saveTrackingData(elapsedWalkTime, totalDistance)
-        sendTrackingUpdate(elapsedWalkTime, totalDistance)
+        saveWalkInfo()
+
+        sendWalkInfo(walkTime, walkDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    // 측정 데이터 저장
-    private fun saveTrackingData(
-        elapsedTime: Long,
-        distance: Float,
-        startTime: Long? = null
-    ) {
+    // 현재 산책 시간과 거리를 휴대폰에 저장하기
+    private fun saveWalkInfo() {
+
+        val nowTime = if (startClock != 0L) {
+
+            walkTime +
+                    (SystemClock.elapsedRealtime() - startClock)
+
+        } else {
+
+            walkTime
+        }
 
         val prefs = getSharedPreferences(
             PREF_NAME,
             MODE_PRIVATE
         )
 
-        prefs.edit().apply {
-            putLong(KEY_ELAPSED_TIME, elapsedTime)
-            putFloat(KEY_DISTANCE, distance)
-            putBoolean(KEY_IS_WALKING, trackingStartTime != 0L)
-
-            if (startTime != null && startTime != 0L) {
-                putLong(KEY_START_TIME, startTime)
-            }
-
-            apply()
-        }
+        prefs.edit()
+            .putLong(KEY_ELAPSED_TIME, nowTime)
+            .putFloat(KEY_DISTANCE, walkDistance)
+            .putLong(KEY_START_TIME, startTime)
+            .putBoolean(KEY_IS_WALKING, startClock != 0L)
+            .apply()
     }
 
-    // Activity에 측정 결과 전달
-    private fun sendTrackingUpdate(
-        elapsedTime: Long,
+    // 산책 화면에 시간과 거리 보내기
+    private fun sendWalkInfo(
+        time: Long,
         distance: Float
     ) {
 
-        val intent = Intent(ACTION_UPDATE)
+        val intent = Intent(ACTION_UPDATE).apply {
 
-        intent.setPackage(packageName)
-
-        intent.putExtra(EXTRA_ELAPSED_TIME, elapsedTime)
-        intent.putExtra(EXTRA_DISTANCE, distance)
+            putExtra(EXTRA_ELAPSED_TIME, time)
+            putExtra(EXTRA_DISTANCE, distance)
+        }
 
         sendBroadcast(intent)
     }
 
-    // 상단 알림 생성
-    private fun createNotification(): Notification {
+    // 산책 중 화면 위에 표시할 알림 만들기
+    private fun makeNotification(): Notification {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("포마독 산책 측정 중")
             .setContentText("산책 시간과 이동 거리를 측정하고 있습니다.")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
 
-    // 알림 채널 생성
-    private fun createNotificationChannel() {
+    // 산책 알림이 표시될 공간 만들기
+    private fun makeNotificationChannel() {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 
@@ -301,10 +373,17 @@ class WalkTrackingService : Service() {
         }
     }
 
+    // 서비스를 종료할 때 위치 측정도 정리하기
     override fun onDestroy() {
-        handler.removeCallbacks(timerRunnable)
-        fusedLocationClient.removeLocationUpdates(locationCallback)
         super.onDestroy()
+
+        handler.removeCallbacks(timer)
+
+        locationCallback?.let {
+            locationClient.removeLocationUpdates(it)
+        }
+
+        locationCallback = null
     }
 
     override fun onBind(intent: Intent?): IBinder? {

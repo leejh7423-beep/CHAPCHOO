@@ -1,7 +1,7 @@
 package com.ljh.formydog
 
-import android.os.Bundle
 import android.content.Intent
+import android.os.Bundle
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -17,218 +17,236 @@ class WalkHistoryActivity : AppCompatActivity() {
     private val dogRepository = DogFirestoreRepository()
     private val walkRepository = WalkFirestoreRepository()
 
-    private lateinit var txtHistoryDogName: TextView
-    private lateinit var txtWeeklyTotal: TextView
+    // 화면에 표시할 반려견 이름과 이번 주 산책 시간
+    private lateinit var historyDogName: TextView
+    private lateinit var weeklyTotalTime: TextView
 
-    private var dogDocumentId = ""
+    // 현재 선택한 반려견 정보
+    private var dogId = ""
     private var dogName = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_walk_history)
 
-        // 반려견 정보 가져오기
-        val prefs = getSharedPreferences("DogInfo", MODE_PRIVATE)
+        // 마지막으로 선택한 반려견 정보 가져오기
+        val savedInfo = getSharedPreferences("DogInfo", MODE_PRIVATE)
 
-        dogDocumentId = intent.getStringExtra("dogDocumentId")
-            ?: prefs.getString("dogDocumentId", "") ?: ""
+        dogId = intent.getStringExtra("dogDocumentId")
+            ?: savedInfo.getString("dogDocumentId", "") ?: ""
 
         dogName = intent.getStringExtra("dogName")
-            ?: prefs.getString("dogName", "") ?: ""
+            ?: savedInfo.getString("dogName", "") ?: ""
 
         // 뒤로 가기 버튼
-        val btnBack = findViewById<TextView>(R.id.btnBack)
+        val backButton = findViewById<TextView>(R.id.btnBack)
 
-        btnBack.setOnClickListener {
+        backButton.setOnClickListener {
             finish()
         }
 
-        // 하단 메뉴 연결
+        // 화면 아래쪽 메뉴 연결
         setupBottomNavigation()
 
-        // 화면 요소 연결
-        txtHistoryDogName = findViewById(R.id.txtHistoryDogName)
-        txtWeeklyTotal = findViewById(R.id.txtWeeklyTotal)
+        // 화면에 있는 글자 연결
+        historyDogName = findViewById(R.id.txtHistoryDogName)
+        weeklyTotalTime = findViewById(R.id.txtWeeklyTotal)
 
-        if (dogDocumentId.isEmpty()) {
+        // 반려견을 선택하지 않았다면 이전 화면으로 돌아가기
+        if (dogId.isEmpty()) {
+
             Toast.makeText(
                 this,
                 "반려견을 먼저 선택해주세요.",
                 Toast.LENGTH_SHORT
             ).show()
+
             finish()
             return
         }
 
-        txtHistoryDogName.text = "${dogName}의 산책 기록"
+        historyDogName.text = "${dogName}의 산책 기록"
 
+        // 반려견 정보 불러오기
         loadDogInfo()
     }
 
-    // 하단 메뉴 페이지 이동
+    // 화면 아래쪽 메뉴를 눌렀을 때 이동하기
     private fun setupBottomNavigation() {
 
-        val navHome = findViewById<TextView>(R.id.navHome)
-        val navWalk = findViewById<TextView>(R.id.navWalk)
-        val navCalendar = findViewById<TextView>(R.id.navCalendar)
+        val homeMenu = findViewById<TextView>(R.id.navHome)
+        val walkMenu = findViewById<TextView>(R.id.navWalk)
+        val calendarMenu = findViewById<TextView>(R.id.navCalendar)
 
-        // 홈 이동
-        navHome.setOnClickListener {
-            val intent = Intent(this, HomeActivity::class.java)
-            startActivity(intent)
+        // 홈 화면으로 이동
+        homeMenu.setOnClickListener {
+
+            val nextScreen = Intent(this, HomeActivity::class.java)
+            startActivity(nextScreen)
             finish()
         }
 
-        // 산책 이동
-        navWalk.setOnClickListener {
-            val intent = Intent(this, WalkActivity::class.java)
+        // 산책 화면으로 이동
+        walkMenu.setOnClickListener {
 
-            intent.putExtra("dogDocumentId", dogDocumentId)
-            intent.putExtra("dogName", dogName)
+            val nextScreen = Intent(this, WalkActivity::class.java)
 
-            startActivity(intent)
+            nextScreen.putExtra("dogDocumentId", dogId)
+            nextScreen.putExtra("dogName", dogName)
+
+            startActivity(nextScreen)
             finish()
         }
 
-        // 캘린더 이동
-        navCalendar.setOnClickListener {
-            val intent = Intent(this, CalendarActivity::class.java)
-            startActivity(intent)
+        // 캘린더 화면으로 이동
+        calendarMenu.setOnClickListener {
+
+            val nextScreen = Intent(this, CalendarActivity::class.java)
+            startActivity(nextScreen)
             finish()
         }
     }
 
-    // 반려견 정보 불러오기
+    // 선택한 반려견 정보 불러오기
     private fun loadDogInfo() {
 
         dogRepository.getDogs(
-            onSuccess = { dogs ->
 
-                val selectedDog = dogs.find {
-                    it.id == dogDocumentId
+            onSuccess = { dogList ->
+
+                // 선택한 반려견 찾기
+                val selectedDog = dogList.find {
+                    it.id == dogId
                 }
 
                 if (selectedDog == null) {
+
                     Toast.makeText(
                         this,
                         "반려견 정보를 찾을 수 없습니다.",
                         Toast.LENGTH_SHORT
                     ).show()
+
                     return@getDogs
                 }
 
-                val size = selectedDog.getString("size") ?: ""
-                val age = (selectedDog.getLong("age") ?: 0L).toInt()
+                // 반려견의 크기와 나이 가져오기
+                val dogSize = selectedDog.getString("size") ?: ""
+                val dogAge = (selectedDog.getLong("age") ?: 0L).toInt()
 
-                val recommendedTime = getRecommendedWalkTime(size, age)
+                // 하루 권장 산책 시간 계산
+                val goalTime = getRecommendedWalkTime(dogSize, dogAge)
 
-                loadWalkRecords(recommendedTime)
+                // 산책 기록 불러오기
+                loadWalkRecords(goalTime)
             },
-            onFailure = { exception ->
+
+            onFailure = { error ->
+
                 Toast.makeText(
                     this,
-                    exception.message,
+                    error.message ?: "반려견 정보를 불러오지 못했습니다.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         )
     }
 
-    // 하루 권장 산책 시간 계산
+    // 반려견의 크기와 나이에 따라 하루 산책 시간 정하기
     private fun getRecommendedWalkTime(
-        size: String,
-        age: Int
+        dogSize: String,
+        dogAge: Int
     ): Int {
 
-        if (age <= 1) return 15
+        if (dogAge <= 1) return 15
 
         return when {
-            size.contains("소형") ->
-                if (age >= 10) 20 else 30
+            dogSize.contains("소형") ->
+                if (dogAge >= 10) 20 else 30
 
-            size.contains("중형") ->
-                if (age >= 9) 30 else 45
+            dogSize.contains("중형") ->
+                if (dogAge >= 9) 30 else 45
 
-            size.contains("대형") ->
-                if (age >= 8) 30 else 60
+            dogSize.contains("대형") ->
+                if (dogAge >= 8) 30 else 60
 
             else -> 30
         }
     }
 
-    // 산책 기록 불러오기
-    private fun loadWalkRecords(recommendedTime: Int) {
+    // 선택한 반려견의 산책 기록 불러오기
+    private fun loadWalkRecords(goalTime: Int) {
 
         walkRepository.getWalks(
-            dogDocumentId,
-            onSuccess = { walks ->
+            dogId,
 
-                // 주간 산책 그래프 업데이트
-                updateWeeklyGraph(walks, recommendedTime)
+            onSuccess = { walkList ->
+
+                // 이번 주 산책 시간과 목표 달성률 계산
+                updateWeeklyGraph(walkList, goalTime)
             },
-            onFailure = { exception ->
+
+            onFailure = { error ->
+
                 Toast.makeText(
                     this,
-                    exception.message,
+                    error.message ?: "산책 기록을 불러오지 못했습니다.",
                     Toast.LENGTH_SHORT
                 ).show()
             }
         )
     }
 
-    // 이번 주 산책 그래프 업데이트
+    // 이번 주 월요일부터 일요일까지 산책 시간 계산하기
     private fun updateWeeklyGraph(
-        walks: List<DocumentSnapshot>,
-        recommendedTime: Int
+        walkList: List<DocumentSnapshot>,
+        goalTime: Int
     ) {
 
         val calendar = Calendar.getInstance()
 
-        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
+        // 이번 주 월요일 날짜 구하기
+        val today = calendar.get(Calendar.DAY_OF_WEEK)
+        val daysFromMonday = (today + 5) % 7
 
-        val daysFromMonday = (dayOfWeek + 5) % 7
+        calendar.add(Calendar.DAY_OF_MONTH, -daysFromMonday)
 
-        calendar.add(
-            Calendar.DAY_OF_MONTH,
-            -daysFromMonday
-        )
-
+        // 월요일 0시로 맞추기
         calendar.set(Calendar.HOUR_OF_DAY, 0)
         calendar.set(Calendar.MINUTE, 0)
         calendar.set(Calendar.SECOND, 0)
         calendar.set(Calendar.MILLISECOND, 0)
 
-        val weekStart = calendar.timeInMillis
+        val mondayTime = calendar.timeInMillis
 
+        // 다음 주 월요일 날짜 구하기
         calendar.add(Calendar.DAY_OF_MONTH, 7)
 
-        val nextWeekStart = calendar.timeInMillis
+        val nextMondayTime = calendar.timeInMillis
 
+        // 월요일부터 일요일까지 산책 시간 저장하기
         val dailyWalkTimes = LongArray(7)
 
-        walks.forEach { document ->
+        walkList.forEach { walk ->
 
-            val startTime =
-                document.getLong("startTime") ?: 0L
+            val startTime = walk.getLong("startTime") ?: 0L
+            val duration = walk.getLong("duration") ?: 0L
 
-            val duration =
-                document.getLong("duration") ?: 0L
+            // 이번 주에 기록한 산책인지 확인
+            if (startTime >= mondayTime && startTime < nextMondayTime) {
 
-            if (startTime >= weekStart &&
-                startTime < nextWeekStart
-            ) {
+                val walkDate = Calendar.getInstance()
+                walkDate.timeInMillis = startTime
 
-                val recordCalendar = Calendar.getInstance()
+                // 산책한 요일 찾기
+                val dayIndex =
+                    (walkDate.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
-                recordCalendar.timeInMillis = startTime
-
-                val index =
-                    (recordCalendar.get(Calendar.DAY_OF_WEEK) + 5) % 7
-
-                dailyWalkTimes[index] += duration
+                dailyWalkTimes[dayIndex] += duration
             }
         }
 
+        // 요일별 막대그래프 연결
         val progressIds = intArrayOf(
             R.id.progressMon,
             R.id.progressTue,
@@ -239,6 +257,7 @@ class WalkHistoryActivity : AppCompatActivity() {
             R.id.progressSun
         )
 
+        // 요일별 산책 시간 글자 연결
         val textIds = intArrayOf(
             R.id.txtMon,
             R.id.txtTue,
@@ -249,39 +268,38 @@ class WalkHistoryActivity : AppCompatActivity() {
             R.id.txtSun
         )
 
-        var weeklyTotal = 0L
+        var totalWalkTime = 0L
 
+        // 월요일부터 일요일까지 차례대로 표시
         for (i in 0 until 7) {
 
-            // 밀리초를 분 단위로 변환 (소수점 유지)
+            // 산책 시간을 분으로 바꾸기
             val minutes = dailyWalkTimes[i] / 60000.0
 
-            weeklyTotal += dailyWalkTimes[i]
+            totalWalkTime += dailyWalkTimes[i]
 
-            val progressBar =
-                findViewById<ProgressBar>(progressIds[i])
+            val progressBar = findViewById<ProgressBar>(progressIds[i])
+            val timeText = findViewById<TextView>(textIds[i])
 
-            val timeText =
-                findViewById<TextView>(textIds[i])
-
-            val rate = if (recommendedTime > 0) {
-                ((minutes / recommendedTime) * 100)
+            // 하루 권장 산책 시간에 대한 달성률 계산
+            val achievement = if (goalTime > 0) {
+                ((minutes / goalTime) * 100)
                     .toInt()
                     .coerceAtMost(100)
             } else {
                 0
             }
 
-            progressBar.progress = rate
+            progressBar.progress = achievement
 
-            // 소수점 둘째 자리까지 표시
+            // 산책 시간을 소수점 둘째 자리까지 표시
             timeText.text = String.format("%.2f분", minutes)
         }
 
-        // 이번 주 총 산책 시간 계산
-        val totalMinutes = weeklyTotal / 60000.0
+        // 이번 주 전체 산책 시간 계산
+        val totalMinutes = totalWalkTime / 60000.0
 
-        txtWeeklyTotal.text =
+        weeklyTotalTime.text =
             String.format("이번 주 총 산책 시간 %.2f분", totalMinutes)
     }
 }

@@ -18,7 +18,7 @@
             android:orientation="vertical"
             android:padding="24dp">
 
-            <!-- 오늘의 산책 목표 카드 -->
+            <!-- 오늘의 산책 목표와 기록 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -27,7 +27,7 @@
                 android:padding="14dp"
                 android:layout_marginTop="28dp">
 
-                <!-- 선택한 반려견 이름 -->
+                <!-- 산책 목표 제목 -->
                 <TextView
                     android:id="@+id/txtWalkDog"
                     android:layout_width="wrap_content"
@@ -37,6 +37,7 @@
                     android:textStyle="bold"
                     android:textColor="#333333" />
 
+                <!-- 하루 권장 산책 시간 -->
                 <TextView
                     android:id="@+id/txtWalkRecommendedTime"
                     android:layout_width="wrap_content"
@@ -78,6 +79,7 @@
 
                     </LinearLayout>
 
+                    <!-- 시간과 거리를 나누는 선 -->
                     <View
                         android:layout_width="1dp"
                         android:layout_height="40dp"
@@ -111,6 +113,7 @@
 
                 </LinearLayout>
 
+                <!-- 오늘 목표 달성 막대 -->
                 <ProgressBar
                     android:id="@+id/progressWalkToday"
                     style="?android:attr/progressBarStyleHorizontal"
@@ -122,6 +125,7 @@
                     android:progressBackgroundTint="#EEEEEE"
                     android:layout_marginTop="12dp" />
 
+                <!-- 목표 달성률 -->
                 <TextView
                     android:id="@+id/txtWalkTodayAchievement"
                     android:layout_width="wrap_content"
@@ -133,7 +137,7 @@
 
             </LinearLayout>
 
-            <!-- 산책 시간 및 거리 카드 -->
+            <!-- 현재 산책 시간과 거리 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -150,6 +154,7 @@
                     android:textSize="15sp"
                     android:textColor="#777777" />
 
+                <!-- 산책 시간 -->
                 <Chronometer
                     android:id="@+id/chronometer"
                     android:layout_width="wrap_content"
@@ -159,6 +164,7 @@
                     android:textColor="#526B4F"
                     android:layout_marginTop="18dp" />
 
+                <!-- 이동 거리 -->
                 <TextView
                     android:id="@+id/txtWalkDistance"
                     android:layout_width="wrap_content"
@@ -179,6 +185,7 @@
 
             </LinearLayout>
 
+            <!-- 산책 시작 -->
             <Button
                 android:id="@+id/btnStartWalk"
                 android:layout_width="match_parent"
@@ -189,6 +196,7 @@
                 android:backgroundTint="#C9E5BC"
                 android:layout_marginTop="24dp" />
 
+            <!-- 산책 종료 -->
             <Button
                 android:id="@+id/btnEndWalk"
                 android:layout_width="match_parent"
@@ -203,6 +211,7 @@
         </LinearLayout>
     </ScrollView>
 
+    <!-- 아래쪽 메뉴 -->
     <include layout="@layout/bottom_navigation" />
 
 </LinearLayout>

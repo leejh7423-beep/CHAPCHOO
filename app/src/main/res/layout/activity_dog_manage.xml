@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:background="#FFFFFF">
 
-    <!-- 상단 뒤로가기 -->
+    <!-- 뒤로 가기 -->
     <TextView
         android:id="@+id/btnBack"
         android:layout_width="match_parent"
@@ -40,7 +40,7 @@
                 android:gravity="center"
                 android:layout_marginBottom="20dp" />
 
-            <!-- 반려견 프로필 사진 -->
+            <!-- 반려견 사진 -->
             <ImageView
                 android:id="@+id/imgDogProfile"
                 android:layout_width="120dp"
@@ -52,7 +52,7 @@
                 android:background="#EAF2E6"
                 android:contentDescription="반려견 프로필 사진" />
 
-            <!-- 사진 선택 버튼 -->
+            <!-- 사진 선택 -->
             <Button
                 android:id="@+id/btnSelectDogImage"
                 android:layout_width="wrap_content"
@@ -146,14 +146,14 @@
                 android:textColor="#344638"
                 android:textSize="15sp" />
 
-            <!-- 반려견 문서 ID (내부 처리용) -->
+            <!-- 반려견 문서 번호 -->
             <EditText
                 android:id="@+id/editDogId"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:visibility="gone" />
 
-            <!-- 등록 버튼 -->
+            <!-- 반려견 등록 -->
             <Button
                 android:id="@+id/btnSaveDog"
                 android:layout_width="match_parent"
@@ -165,7 +165,7 @@
                 android:textStyle="bold"
                 android:backgroundTint="#344638" />
 
-            <!-- 수정 버튼 -->
+            <!-- 정보 수정 -->
             <Button
                 android:id="@+id/btnUpdateDog"
                 android:layout_width="match_parent"
@@ -176,7 +176,7 @@
                 android:textSize="15sp"
                 android:backgroundTint="#C9E5BC" />
 
-            <!-- 삭제 버튼 -->
+            <!-- 반려견 삭제 -->
             <Button
                 android:id="@+id/btnDeleteDog"
                 android:layout_width="match_parent"
