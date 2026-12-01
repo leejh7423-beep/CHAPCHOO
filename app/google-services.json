@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "158726986722",
+    "project_id": "formydog-90cef",
+    "storage_bucket": "formydog-90cef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:158726986722:android:6c691fb420a2b79d6b37bb",
+        "android_client_info": {
+          "package_name": "com.ljh.formydog"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBY6kQykKVEm09XgJpZBk0dIpEugkn3aNI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
