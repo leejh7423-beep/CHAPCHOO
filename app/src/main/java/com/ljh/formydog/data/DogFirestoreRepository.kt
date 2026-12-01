@@ -1,5 +1,5 @@
 package com.ljh.formydog.data
-
+//
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore

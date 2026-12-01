@@ -12,8 +12,7 @@ class RegisterActivity : AppCompatActivity() {
 
     private lateinit var firebaseAuth: FirebaseAuth
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_register)
 
         // Firebase 회원가입 기능 가져오기
@@ -41,6 +40,11 @@ class RegisterActivity : AppCompatActivity() {
                 checkPassword.isEmpty()) {
 
                 messageText.text = "모든 항목을 입력해주세요."
+            }
+            // 이메일 형식이 올바른지 확인
+            else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+
+                messageText.text = "올바른 이메일 주소를 입력해주세요."
             }
 
             // 두 비밀번호가 같은지 확인
@@ -77,10 +81,19 @@ class RegisterActivity : AppCompatActivity() {
 
                     } else {
 
-                        // 회원가입에 실패한 이유 보여주기
-                        messageText.text = "회원가입 실패: ${
-                            result.exception?.message ?: "다시 시도해주세요."
-                        }"
+                        val errorMessage = when (result.exception) {
+
+                            is com.google.firebase.auth.FirebaseAuthUserCollisionException ->
+                                "이미 가입된 이메일입니다."
+
+                            is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+                                "이메일 형식이 올바르지 않습니다."
+
+                            else ->
+                                "회원가입에 실패했습니다. 다시 시도해주세요."
+                        }
+
+                        messageText.text = errorMessage
                     }
                 }
             }

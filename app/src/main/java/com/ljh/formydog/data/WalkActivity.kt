@@ -58,6 +58,9 @@ class WalkActivity : AppCompatActivity() {
     private var todayTime = 0L
     private var todayDistance = 0.0
 
+    // 방송 수신 등록 여부
+    private var receiverRegistered = false
+
     // 산책 서비스에서 보내주는 시간과 거리 받기
     private val walkReceiver = object : BroadcastReceiver() {
 
@@ -67,16 +70,19 @@ class WalkActivity : AppCompatActivity() {
                 return
             }
 
+            // 서비스에서 전달한 최신 시간 가져오기
             walkTime = intent.getLongExtra(
                 WalkTrackingService.EXTRA_ELAPSED_TIME,
                 walkTime
             )
 
+            // 서비스에서 전달한 최신 거리 가져오기
             walkDistance = intent.getFloatExtra(
                 WalkTrackingService.EXTRA_DISTANCE,
                 walkDistance
             )
 
+            // 화면 즉시 갱신
             showDistance()
             showTodayGoal()
         }
@@ -144,8 +150,30 @@ class WalkActivity : AppCompatActivity() {
             }
         }
 
-        // 화면에 있는 요소 가져오기
         walkTimer = findViewById(R.id.chronometer)
+
+        // 산책 시간을 시:분:초 형식으로 표시하기
+        walkTimer.setOnChronometerTickListener {
+
+            val elapsedTime =
+                SystemClock.elapsedRealtime() - walkTimer.base
+
+            val totalSeconds = elapsedTime / 1000
+
+            val hours = totalSeconds / 3600
+            val minutes = (totalSeconds % 3600) / 60
+            val seconds = totalSeconds % 60
+
+            walkTimer.text = String.format(
+                Locale.KOREA,
+                "%02d:%02d:%02d",
+                hours,
+                minutes,
+                seconds
+            )
+
+            showTodayGoal()
+        }
 
         startButton = findViewById(R.id.btnStartWalk)
         endButton = findViewById(R.id.btnEndWalk)
@@ -160,7 +188,6 @@ class WalkActivity : AppCompatActivity() {
         goalProgress = findViewById(R.id.progressWalkToday)
 
         // 화면 아래쪽 메뉴 연결
-        // bottom_navigation.xml의 메뉴는 TextView로 만들어져 있음
         val homeMenu = findViewById<TextView>(R.id.navHome)
         val walkMenu = findViewById<TextView>(R.id.navWalk)
         val calendarMenu = findViewById<TextView>(R.id.navCalendar)
@@ -219,12 +246,6 @@ class WalkActivity : AppCompatActivity() {
 
         showDistance()
         loadGoalTime()
-
-        // 산책 시간이 바뀔 때마다 목표 달성률 갱신하기
-        walkTimer.setOnChronometerTickListener {
-
-            showTodayGoal()
-        }
 
         // 산책 시작 또는 일시정지 버튼
         startButton.setOnClickListener {
@@ -481,7 +502,7 @@ class WalkActivity : AppCompatActivity() {
         return fineAllowed || coarseAllowed
     }
 
-    // 반려견 나이와 크기에 맞는 하루 산책 시간 정하기
+    // 반려견에게 설정된 하루 산책 시간 가져오기
     private fun loadGoalTime() {
 
         if (dogId.isEmpty()) return
@@ -490,7 +511,7 @@ class WalkActivity : AppCompatActivity() {
 
             onSuccess = { dogs ->
 
-                // 선택한 반려견 찾기
+                // 현재 선택한 반려견 찾기
                 val dog = dogs.find {
                     it.id == dogId
                 } ?: return@getDogs
@@ -498,30 +519,44 @@ class WalkActivity : AppCompatActivity() {
                 val size = dog.getString("size") ?: ""
                 val age = (dog.getLong("age") ?: 0L).toInt()
 
-                // 반려견의 나이와 크기에 따라 산책 시간 정하기
-                goalTime = if (age <= 1) {
+                // 홈 화면에서 사용자가 설정한 시간이 있는지 확인
+                val savedGoalTime =
+                    (dog.get("dailyGoalMinutes") as? Number)?.toInt()
 
-                    15
+                // 설정한 시간이 있으면 사용하고, 없으면 자동으로 계산
+                goalTime = if (savedGoalTime != null && savedGoalTime > 0) {
+
+                    savedGoalTime
 
                 } else {
 
-                    when {
-                        size.contains("소형") ->
-                            if (age >= 10) 20 else 30
+                    // 반려견의 나이와 크기에 따라 권장 시간 계산
+                    if (age <= 1) {
 
-                        size.contains("중형") ->
-                            if (age >= 9) 30 else 45
+                        15
 
-                        size.contains("대형") ->
-                            if (age >= 8) 30 else 60
+                    } else {
 
-                        else -> 30
+                        when {
+                            size.contains("소형") ->
+                                if (age >= 10) 20 else 30
+
+                            size.contains("중형") ->
+                                if (age >= 9) 30 else 45
+
+                            size.contains("대형") ->
+                                if (age >= 8) 30 else 60
+
+                            else -> 30
+                        }
                     }
                 }
 
+                // 산책 화면에 권장 시간 표시
                 goalTimeText.text =
                     "하루 권장 산책 시간 ${goalTime}분"
 
+                // 오늘 산책 기록 불러오기
                 loadTodayWalks()
             },
 
@@ -610,14 +645,24 @@ class WalkActivity : AppCompatActivity() {
         val totalDistanceToday =
             todayDistance + walkDistance.toDouble()
 
-        val minutes = totalTime / 60000.0
-        val distanceKm = totalDistanceToday / 1000.0
+        // 산책 시간을 시, 분, 초로 나누기
+        val totalSeconds = totalTime / 1000
 
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+
+        // 오늘 산책 시간을 시:분:초 형식으로 표시하기
         todayTimeText.text = String.format(
             Locale.KOREA,
-            "오늘 산책 시간 %.2f분",
-            minutes
+            "오늘 산책 시간 %02d:%02d:%02d",
+            hours,
+            minutes,
+            seconds
         )
+
+        // 오늘 산책 거리 표시하기
+        val distanceKm = totalDistanceToday / 1000.0
 
         todayDistanceText.text = String.format(
             Locale.KOREA,
@@ -625,14 +670,27 @@ class WalkActivity : AppCompatActivity() {
             distanceKm
         )
 
-        val percent = ((minutes / goalTime) * 100)
-            .toInt()
-            .coerceIn(0, 100)
+        // 목표 달성률 계산하기
+        val percent = if (goalTime > 0) {
 
-        goalProgress.progress = percent
+            (
+                    (totalTime.toDouble() / (goalTime * 60000L)) * 100.0
+                    ).coerceIn(0.0, 100.0)
 
-        goalPercentText.text =
-            "오늘 목표 달성률 ${percent}%"
+        } else {
+
+            0.0
+        }
+
+        // ProgressBar는 정수만 사용하므로 정수로 변환
+        goalProgress.progress = percent.toInt()
+
+        // 화면에는 소수점 둘째 자리까지 표시
+        goalPercentText.text = String.format(
+            Locale.KOREA,
+            "오늘 목표 달성률 %.2f%%",
+            percent
+        )
     }
 
     // 현재까지 걸은 거리 보여주기
@@ -655,11 +713,13 @@ class WalkActivity : AppCompatActivity() {
             MODE_PRIVATE
         )
 
+        // 서비스가 저장한 최신 산책 시간 가져오기
         walkTime = walkPrefs.getLong(
             WalkTrackingService.KEY_ELAPSED_TIME,
             0L
         )
 
+        // 서비스가 저장한 최신 산책 거리 가져오기
         walkDistance = walkPrefs.getFloat(
             WalkTrackingService.KEY_DISTANCE,
             0f
@@ -715,6 +775,7 @@ class WalkActivity : AppCompatActivity() {
             endButton.isEnabled = walkTime > 0L
         }
 
+        // 저장된 최신 거리와 시간 화면에 반영
         showDistance()
         showTodayGoal()
     }
@@ -730,28 +791,30 @@ class WalkActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
 
-        val filter = IntentFilter(
-            WalkTrackingService.ACTION_UPDATE
-        )
+        if (!receiverRegistered) {
 
-        ContextCompat.registerReceiver(
-            this,
-            walkReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
+            val filter = IntentFilter(
+                WalkTrackingService.ACTION_UPDATE
+            )
+
+            ContextCompat.registerReceiver(
+                this,
+                walkReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+
+            receiverRegistered = true
+        }
     }
 
     // 화면을 벗어나면 정보 받는 기능 해제하기
     override fun onStop() {
 
-        try {
+        if (receiverRegistered) {
 
             unregisterReceiver(walkReceiver)
-
-        } catch (e: IllegalArgumentException) {
-
-            // 이미 해제된 경우에는 넘어가기
+            receiverRegistered = false
         }
 
         super.onStop()

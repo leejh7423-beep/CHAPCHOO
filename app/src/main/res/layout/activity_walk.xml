@@ -154,11 +154,12 @@
                     android:textSize="15sp"
                     android:textColor="#777777" />
 
-                <!-- 산책 시간 -->
+                //시간
                 <Chronometer
                     android:id="@+id/chronometer"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:text="00:00:00"
                     android:textSize="38sp"
                     android:textStyle="bold"
                     android:textColor="#526B4F"

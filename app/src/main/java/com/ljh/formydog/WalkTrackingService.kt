@@ -25,22 +25,18 @@ class WalkTrackingService : Service() {
 
     companion object {
 
-        // 산책 시작, 일시정지, 종료, 정보 보내기
         const val ACTION_START = "com.ljh.formydog.ACTION_START"
         const val ACTION_PAUSE = "com.ljh.formydog.ACTION_PAUSE"
         const val ACTION_STOP = "com.ljh.formydog.ACTION_STOP"
         const val ACTION_UPDATE = "com.ljh.formydog.ACTION_UPDATE"
 
-        // 다른 화면과 주고받는 정보 이름
         const val EXTRA_ELAPSED_TIME = "elapsedTime"
         const val EXTRA_DISTANCE = "distance"
         const val EXTRA_START_TIME = "startTime"
 
-        // 산책 중 표시할 알림 설정
         private const val CHANNEL_ID = "walk_tracking_channel"
         private const val NOTIFICATION_ID = 1001
 
-        // 산책 기록을 휴대폰에 저장할 때 사용하는 이름
         const val PREF_NAME = "WalkTracking"
         const val KEY_ELAPSED_TIME = "elapsedWalkTime"
         const val KEY_DISTANCE = "totalDistance"
@@ -48,23 +44,21 @@ class WalkTrackingService : Service() {
         const val KEY_IS_WALKING = "isWalking"
     }
 
-    // 현재 위치를 가져오는 기능
     private lateinit var locationClient:
             com.google.android.gms.location.FusedLocationProviderClient
 
-    // 위치와 이전 위치 정보
     private var locationCallback: LocationCallback? = null
     private var previousLocation: Location? = null
 
     private val handler = Handler(Looper.getMainLooper())
 
-    // 산책 시간과 이동 거리
+    // 산책 시간과 거리
     private var walkTime = 0L
     private var walkDistance = 0f
     private var startClock = 0L
     private var startTime = 0L
 
-    // 1초마다 산책 시간 갱신하기
+    // 1초마다 산책 시간과 거리 저장 및 전달
     private val timer = object : Runnable {
 
         override fun run() {
@@ -74,6 +68,10 @@ class WalkTrackingService : Service() {
                 val nowTime = walkTime +
                         (SystemClock.elapsedRealtime() - startClock)
 
+                // 최신 정보를 휴대폰에 저장
+                saveWalkInfo()
+
+                // 산책 화면에 최신 정보 전달
                 sendWalkInfo(nowTime, walkDistance)
 
                 handler.postDelayed(this, 1000)
@@ -84,11 +82,9 @@ class WalkTrackingService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        // 현재 위치를 가져오는 기능 준비하기
         locationClient =
             LocationServices.getFusedLocationProviderClient(this)
 
-        // 산책 알림 준비하기
         makeNotificationChannel()
     }
 
@@ -153,20 +149,26 @@ class WalkTrackingService : Service() {
             startTime = savedStartTime
         }
 
-        // 현재부터 산책 시간 측정하기
+        // 현재부터 산책 시간 측정
         startClock = SystemClock.elapsedRealtime()
 
-        // 다른 화면에서도 산책이 계속 측정되도록 알림 표시하기
+        // 산책 중 알림 표시
         startForeground(
             NOTIFICATION_ID,
             makeNotification()
         )
 
+        // 이전 위치 초기화
         previousLocation = null
 
+        // 시작 상태 저장 및 화면에 전달
         saveWalkInfo()
+        sendWalkInfo(walkTime, walkDistance)
+
+        // GPS 측정 시작
         startLocation()
 
+        // 기존 타이머가 있다면 제거 후 다시 시작
         handler.removeCallbacks(timer)
         handler.post(timer)
     }
@@ -184,10 +186,12 @@ class WalkTrackingService : Service() {
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
-        // 위치 권한이 없으면 위치 측정하지 않기
         if (!fineAllowed && !coarseAllowed) {
             return
         }
+
+        // 기존 위치 측정이 있다면 해제
+        removeLocationUpdates()
 
         // 5초 간격으로 위치 가져오기
         val request = LocationRequest.Builder(
@@ -212,7 +216,7 @@ class WalkTrackingService : Service() {
 
                     if (beforeLocation != null) {
 
-                        // 이전 위치와 현재 위치 사이의 거리 계산하기
+                        // 이전 위치와 현재 위치 사이의 거리 계산
                         val distance = beforeLocation.distanceTo(location)
 
                         // 1m 이상 이동했을 때만 거리 더하기
@@ -223,11 +227,13 @@ class WalkTrackingService : Service() {
 
                     previousLocation = location
 
+                    // 위치가 갱신될 때마다 저장
                     saveWalkInfo()
 
                     val nowTime = walkTime +
                             (SystemClock.elapsedRealtime() - startClock)
 
+                    // 산책 화면에 즉시 전달
                     sendWalkInfo(nowTime, walkDistance)
                 }
             }
@@ -243,8 +249,18 @@ class WalkTrackingService : Service() {
 
         } catch (e: SecurityException) {
 
-            // 위치 권한이 없으면 위치 측정하지 않기
+            // 위치 권한이 없으면 측정하지 않기
         }
+    }
+
+    // 위치 측정 해제하기
+    private fun removeLocationUpdates() {
+
+        locationCallback?.let {
+            locationClient.removeLocationUpdates(it)
+        }
+
+        locationCallback = null
     }
 
     // 산책 일시정지하기
@@ -260,15 +276,13 @@ class WalkTrackingService : Service() {
 
         handler.removeCallbacks(timer)
 
-        locationCallback?.let {
-            locationClient.removeLocationUpdates(it)
-        }
+        // GPS 위치 측정 중지
+        removeLocationUpdates()
 
-        locationCallback = null
         previousLocation = null
 
+        // 마지막 산책 정보 저장
         saveWalkInfo()
-
         sendWalkInfo(walkTime, walkDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -288,15 +302,11 @@ class WalkTrackingService : Service() {
 
         handler.removeCallbacks(timer)
 
-        locationCallback?.let {
-            locationClient.removeLocationUpdates(it)
-        }
+        removeLocationUpdates()
 
-        locationCallback = null
         previousLocation = null
 
         saveWalkInfo()
-
         sendWalkInfo(walkTime, walkDistance)
 
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -335,13 +345,16 @@ class WalkTrackingService : Service() {
         distance: Float
     ) {
 
-        val intent = Intent(ACTION_UPDATE).apply {
+        val updateIntent = Intent(ACTION_UPDATE).apply {
+
+            // 같은 앱 안에서만 방송 전달
+            setPackage(packageName)
 
             putExtra(EXTRA_ELAPSED_TIME, time)
             putExtra(EXTRA_DISTANCE, distance)
         }
 
-        sendBroadcast(intent)
+        sendBroadcast(updateIntent)
     }
 
     // 산책 중 화면 위에 표시할 알림 만들기
@@ -378,12 +391,7 @@ class WalkTrackingService : Service() {
         super.onDestroy()
 
         handler.removeCallbacks(timer)
-
-        locationCallback?.let {
-            locationClient.removeLocationUpdates(it)
-        }
-
-        locationCallback = null
+        removeLocationUpdates()
     }
 
     override fun onBind(intent: Intent?): IBinder? {

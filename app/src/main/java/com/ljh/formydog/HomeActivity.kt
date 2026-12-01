@@ -7,8 +7,12 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.NumberPicker
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.ljh.formydog.data.DogFirestoreRepository
 import com.ljh.formydog.data.WalkActivity
 import java.io.File
@@ -16,63 +20,65 @@ import java.io.File
 class HomeActivity : AppCompatActivity() {
 
     private val dogRepository = DogFirestoreRepository()
+    private val db = FirebaseFirestore.getInstance()
 
     private lateinit var dogCountText: TextView
     private lateinit var dogNameText: TextView
     private lateinit var dogInfoText: TextView
     private lateinit var dogIndexText: TextView
 
-    // 반려견 사진과 기본 그림
+    // 하루 산책 목표 화면
+    private lateinit var dailyGoalText: TextView
+    private lateinit var goalButton: Button
+
     private lateinit var dogProfileImage: ImageView
     private lateinit var defaultDogProfile: TextView
 
-    // 등록된 반려견 목록과 현재 선택한 순서
     private var dogList: List<HomeDog> = emptyList()
     private var selectedIndex = 0
 
-    // 현재 선택한 반려견 정보
     private var selectedDogId = ""
     private var selectedDogName = ""
 
+    // 반려견 정보
     data class HomeDog(
         val documentId: String,
         val name: String,
         val age: Int,
         val size: String,
-        val weight: Float
+        val weight: Float,
+        val dailyGoalMinutes: Int?
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
-        // 이전에 선택했던 반려견 정보 가져오기
         val savedInfo = getSharedPreferences("DogInfo", MODE_PRIVATE)
 
         selectedDogId = savedInfo.getString("dogDocumentId", "") ?: ""
         selectedDogName = savedInfo.getString("dogName", "") ?: ""
 
-        // 화면에 있는 글자 가져오기
         dogCountText = findViewById(R.id.txtDogCount)
         dogNameText = findViewById(R.id.txtHomeDogName)
         dogInfoText = findViewById(R.id.txtHomeDogInfo)
         dogIndexText = findViewById(R.id.txtDogIndex)
 
-        // 반려견 사진과 기본 그림 가져오기
+        // 하루 산책 목표 화면 연결
+        dailyGoalText = findViewById(R.id.txtDailyGoal)
+        goalButton = findViewById(R.id.btnSetDailyGoal)
+
         dogProfileImage = findViewById(R.id.imgHomeDogProfile)
         defaultDogProfile = findViewById(R.id.txtDefaultDogProfile)
 
-        // 화면에 있는 버튼 가져오기
         val previousButton = findViewById<Button>(R.id.btnPrevDog)
         val nextButton = findViewById<Button>(R.id.btnNextDog)
         val addDogButton = findViewById<Button>(R.id.btnAddDog)
         val walkHistoryButton = findViewById<Button>(R.id.btnWalkHistory)
 
-        // 이전 반려견 보기
+        // 이전 반려견 선택
         previousButton.setOnClickListener {
-
             if (dogList.isNotEmpty()) {
-
                 selectedIndex--
 
                 if (selectedIndex < 0) {
@@ -83,11 +89,9 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 다음 반려견 보기
+        // 다음 반려견 선택
         nextButton.setOnClickListener {
-
             if (dogList.isNotEmpty()) {
-
                 selectedIndex++
 
                 if (selectedIndex >= dogList.size) {
@@ -98,18 +102,15 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 반려견 추가 및 관리 화면으로 이동
+        // 반려견 추가 및 관리
         addDogButton.setOnClickListener {
-
             val nextScreen = Intent(this, DogManageActivity::class.java)
             startActivity(nextScreen)
         }
 
-        // 선택한 반려견의 산책 기록 확인
+        // 산책 기록 조회
         walkHistoryButton.setOnClickListener {
-
             if (selectedDogId.isNotEmpty()) {
-
                 val nextScreen = Intent(
                     this,
                     WalkHistoryActivity::class.java
@@ -119,9 +120,7 @@ class HomeActivity : AppCompatActivity() {
                 nextScreen.putExtra("dogName", selectedDogName)
 
                 startActivity(nextScreen)
-
             } else {
-
                 Toast.makeText(
                     this,
                     "반려견을 먼저 등록해주세요.",
@@ -130,19 +129,27 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 화면 아래쪽 메뉴 연결
-        setupBottomNavigation()
+        // 하루 산책 목표 설정
+        goalButton.setOnClickListener {
+            if (dogList.isNotEmpty()) {
+                showGoalSettingDialog()
+            } else {
+                Toast.makeText(
+                    this,
+                    "반려견을 먼저 등록해주세요.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
 
-        // 등록된 반려견 목록 불러오기
+        setupBottomNavigation()
         loadHomeDogs()
     }
 
-    // 다른 화면에서 돌아오면 반려견 정보 다시 불러오기
     override fun onResume() {
         super.onResume()
 
         if (::dogNameText.isInitialized) {
-
             val savedInfo = getSharedPreferences("DogInfo", MODE_PRIVATE)
 
             selectedDogId = savedInfo.getString("dogDocumentId", "") ?: ""
@@ -152,35 +159,26 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
-    // 화면 아래쪽 메뉴 연결
+    // 아래쪽 메뉴 연결
     private fun setupBottomNavigation() {
 
         val homeMenu = findViewById<TextView>(R.id.navHome)
         val walkMenu = findViewById<TextView>(R.id.navWalk)
         val calendarMenu = findViewById<TextView>(R.id.navCalendar)
 
-        // 홈 메뉴를 누르면 현재 화면 유지
         homeMenu.setOnClickListener {
             // 이미 홈 화면이므로 이동하지 않음
         }
 
-        // 산책 메뉴를 누르면 산책 화면으로 이동
         walkMenu.setOnClickListener {
-
             if (selectedDogId.isNotEmpty()) {
-
-                val nextScreen = Intent(
-                    this,
-                    WalkActivity::class.java
-                )
+                val nextScreen = Intent(this, WalkActivity::class.java)
 
                 nextScreen.putExtra("dogDocumentId", selectedDogId)
                 nextScreen.putExtra("dogName", selectedDogName)
 
                 startActivity(nextScreen)
-
             } else {
-
                 Toast.makeText(
                     this,
                     "반려견을 먼저 등록해주세요.",
@@ -189,23 +187,16 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        // 캘린더 메뉴를 누르면 캘린더 화면으로 이동
         calendarMenu.setOnClickListener {
-
-            val nextScreen = Intent(
-                this,
-                CalendarActivity::class.java
-            )
-
+            val nextScreen = Intent(this, CalendarActivity::class.java)
             startActivity(nextScreen)
         }
     }
 
-    // Firestore에서 반려견 목록 불러오기
+    // 반려견 목록 불러오기
     private fun loadHomeDogs() {
 
         dogRepository.getDogs(
-
             onSuccess = { documents ->
 
                 dogList = documents.map { document ->
@@ -213,7 +204,6 @@ class HomeActivity : AppCompatActivity() {
                 }
 
                 if (dogList.isEmpty()) {
-
                     selectedIndex = 0
                     selectedDogId = ""
                     selectedDogName = ""
@@ -222,15 +212,14 @@ class HomeActivity : AppCompatActivity() {
                     return@getDogs
                 }
 
-                // 이전에 선택했던 반려견 찾기
                 val savedIndex = dogList.indexOfFirst {
                     it.documentId == selectedDogId
                 }
 
-                if (savedIndex >= 0) {
-                    selectedIndex = savedIndex
+                selectedIndex = if (savedIndex >= 0) {
+                    savedIndex
                 } else {
-                    selectedIndex = 0
+                    0
                 }
 
                 showHomeDogs()
@@ -247,7 +236,7 @@ class HomeActivity : AppCompatActivity() {
         )
     }
 
-    // Firestore에서 가져온 정보를 반려견 정보로 정리하기
+    // 반려견 정보 정리하기
     private fun convertToHomeDog(
         document: DocumentSnapshot
     ): HomeDog {
@@ -257,11 +246,12 @@ class HomeActivity : AppCompatActivity() {
             name = document.getString("name") ?: "",
             age = (document.getLong("age") ?: 0L).toInt(),
             size = document.getString("size") ?: "",
-            weight = (document.get("weight") as? Number)?.toFloat() ?: 0f
+            weight = (document.get("weight") as? Number)?.toFloat() ?: 0f,
+            dailyGoalMinutes = document.getLong("dailyGoalMinutes")?.toInt()
         )
     }
 
-    // 반려견 목록 화면에 보여주기
+    // 반려견 목록 보여주기
     private fun showHomeDogs() {
 
         if (dogList.isEmpty()) {
@@ -271,9 +261,10 @@ class HomeActivity : AppCompatActivity() {
             dogInfoText.text = ""
             dogIndexText.text = "0 / 0"
 
-            // 등록된 사진이 없을 때 기본 그림 보여주기
-            showDefaultDogProfile()
+            dailyGoalText.text = "하루 산책 목표: -"
+            goalButton.isEnabled = false
 
+            showDefaultDogProfile()
             return
         }
 
@@ -282,14 +273,13 @@ class HomeActivity : AppCompatActivity() {
         showDog()
     }
 
-    // 현재 선택한 반려견 정보 보여주기
+    // 선택한 반려견 정보 보여주기
     private fun showDog() {
 
         if (dogList.isEmpty()) return
 
         val dog = dogList[selectedIndex]
 
-        // 반려견 이름과 정보 표시
         dogNameText.text = dog.name
 
         dogInfoText.text =
@@ -298,14 +288,23 @@ class HomeActivity : AppCompatActivity() {
         dogIndexText.text =
             "${selectedIndex + 1} / ${dogList.size}"
 
-        // 반려견 사진 불러오기
+        // 설정한 산책 목표 시간 보여주기
+        dailyGoalText.text = if (
+            dog.dailyGoalMinutes != null &&
+            dog.dailyGoalMinutes > 0
+        ) {
+            "하루 산책 목표: ${dog.dailyGoalMinutes}분"
+        } else {
+            "하루 산책 목표: 자동 권장 시간"
+        }
+
+        goalButton.isEnabled = true
+
         loadDogProfileImage(dog.documentId)
 
-        // 현재 반려견을 선택한 반려견으로 저장
         selectedDogId = dog.documentId
         selectedDogName = dog.name
 
-        // 선택한 반려견 정보 저장하기
         getSharedPreferences(
             "DogInfo",
             MODE_PRIVATE
@@ -313,6 +312,80 @@ class HomeActivity : AppCompatActivity() {
             .putString("dogDocumentId", selectedDogId)
             .putString("dogName", selectedDogName)
             .apply()
+    }
+
+    // 산책 목표 시간 설정 창 열기
+    private fun showGoalSettingDialog() {
+
+        val dog = dogList[selectedIndex]
+
+        val numberPicker = NumberPicker(this).apply {
+            minValue = 1
+            maxValue = 300
+            value = dog.dailyGoalMinutes
+                ?.takeIf { it in 1..300 } ?: 30
+            wrapSelectorWheel = false
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("${dog.name}의 하루 산책 목표")
+            .setMessage("원하는 산책 시간을 분 단위로 설정해주세요.")
+            .setView(numberPicker)
+            .setPositiveButton("저장") { _, _ ->
+                saveDailyGoal(numberPicker.value)
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    // 설정한 산책 목표 시간 저장하기
+    private fun saveDailyGoal(minutes: Int) {
+
+        val userId = FirebaseAuth.getInstance().currentUser?.uid
+
+        if (userId == null) {
+            Toast.makeText(
+                this,
+                "로그인 정보를 확인할 수 없습니다.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+
+        val dogId = selectedDogId
+
+        db.collection("users")
+            .document(userId)
+            .collection("dogs")
+            .document(dogId)
+            .update("dailyGoalMinutes", minutes)
+            .addOnSuccessListener {
+
+                val updatedList = dogList.toMutableList()
+
+                updatedList[selectedIndex] =
+                    updatedList[selectedIndex].copy(
+                        dailyGoalMinutes = minutes
+                    )
+
+                dogList = updatedList
+
+                showDog()
+
+                Toast.makeText(
+                    this,
+                    "하루 산책 목표가 ${minutes}분으로 설정되었습니다.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .addOnFailureListener { error ->
+
+                Toast.makeText(
+                    this,
+                    "산책 목표 저장에 실패했습니다: ${error.message}",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
     }
 
     // 반려견 사진 불러오기
@@ -330,22 +403,14 @@ class HomeActivity : AppCompatActivity() {
             )
 
             if (picture != null) {
-
-                // 등록한 사진 보여주기
                 dogProfileImage.setImageBitmap(picture)
                 dogProfileImage.visibility = ImageView.VISIBLE
-
-                // 기본 그림 숨기기
                 defaultDogProfile.visibility = TextView.GONE
-
             } else {
-
                 showDefaultDogProfile()
             }
 
         } else {
-
-            // 사진이 없으면 기본 그림 보여주기
             showDefaultDogProfile()
         }
     }

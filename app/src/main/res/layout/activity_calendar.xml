@@ -18,10 +18,11 @@
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- 화면 제목 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🐾함께한 날들을 모아봐요 "
+                android:text="🐾함께한 날들을 모아봐요"
                 android:textSize="23sp"
                 android:textStyle="bold"
                 android:textColor="#344638" />
@@ -83,7 +84,7 @@
 
             </LinearLayout>
 
-            <!-- 월요일부터 일요일까지 표시 -->
+            <!-- 요일 표시 -->
             <GridLayout
                 android:id="@+id/weekdayGrid"
                 android:layout_width="match_parent"
@@ -109,6 +110,7 @@
                 android:background="#F1F7ED"
                 android:visibility="gone">
 
+                <!-- 선택한 날짜 -->
                 <TextView
                     android:id="@+id/txtDiaryDate"
                     android:layout_width="match_parent"
@@ -118,7 +120,7 @@
                     android:textStyle="bold"
                     android:textColor="#344638" />
 
-                <!-- 오늘의 산책 사진 -->
+                <!-- 산책 사진 제목 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -128,14 +130,17 @@
                     android:textColor="#344638"
                     android:layout_marginTop="18dp" />
 
+
                 <ImageView
                     android:id="@+id/imgDiary"
                     android:layout_width="match_parent"
-                    android:layout_height="180dp"
+                    android:layout_height="110dp"
                     android:layout_marginTop="8dp"
                     android:background="#DCE8D5"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
+                    android:adjustViewBounds="true"
                     android:contentDescription="산책 사진" />
+
 
                 <!-- 사진 선택 버튼 -->
                 <Button
@@ -147,7 +152,39 @@
                     android:backgroundTint="#C9E5BC"
                     android:layout_marginTop="8dp" />
 
-                <!-- 산책 메모 작성 -->
+                <!-- 산책 시간과 거리 표시 영역 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp"
+                    android:background="#FFFFFF"
+                    android:layout_marginTop="12dp">
+
+                    <!-- 산책 시간 -->
+                    <TextView
+                        android:id="@+id/txtDiaryWalkTime"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="산책 시간 00:00:00"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="#344638" />
+
+                    <!-- 산책 거리 -->
+                    <TextView
+                        android:id="@+id/txtDiaryWalkDistance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="산책 거리 0.00km"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="#344638"
+                        android:layout_marginTop="8dp" />
+
+                </LinearLayout>
+
+                <!-- 산책 메모 제목 -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -157,6 +194,7 @@
                     android:textColor="#344638"
                     android:layout_marginTop="18dp" />
 
+                <!-- 산책 메모 작성 -->
                 <EditText
                     android:id="@+id/editDiaryMemo"
                     android:layout_width="match_parent"

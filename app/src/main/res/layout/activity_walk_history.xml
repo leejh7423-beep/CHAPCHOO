@@ -18,6 +18,7 @@
             android:orientation="vertical"
             android:padding="24dp">
 
+            <!-- 화면 제목 -->
             <TextView
                 android:id="@+id/btnBack"
                 android:layout_width="wrap_content"
@@ -39,13 +40,13 @@
 
             <TextView
                 android:id="@+id/txtHistoryDogName"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="반려견 산책 기록"
-                android:textSize="18sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="#526B4F"
-                android:layout_marginTop="30dp" />
+                android:layout_marginTop="12dp" />
 
             <!-- 이번 주 산책 기록 -->
             <LinearLayout
@@ -74,7 +75,7 @@
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="20dp" />
 
-                <!-- 월요일 산책 시간 -->
+                <!-- 월요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -100,17 +101,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtMon"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtMon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtMonAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 화요일 산책 시간 -->
+                <!-- 화요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -136,17 +151,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtTue"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtTue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtTueAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 수요일 산책 시간 -->
+                <!-- 수요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -172,17 +201,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtWed"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtWed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtWedAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 목요일 산책 시간 -->
+                <!-- 목요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -208,17 +251,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtThu"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtThu"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtThuAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 금요일 산책 시간 -->
+                <!-- 금요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -244,17 +301,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtFri"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtFri"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtFriAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 토요일 산책 시간 -->
+                <!-- 토요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -280,17 +351,31 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtSat"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtSat"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtSatAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <!-- 일요일 산책 시간 -->
+                <!-- 일요일 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -315,14 +400,28 @@
                         android:progressTint="#83A878"
                         android:progressBackgroundTint="#E3E9DF" />
 
-                    <TextView
-                        android:id="@+id/txtSun"
-                        android:layout_width="55dp"
+                    <LinearLayout
+                        android:layout_width="75dp"
                         android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:text="0분"
-                        android:textSize="12sp"
-                        android:textColor="#777777" />
+                        android:orientation="vertical"
+                        android:gravity="end">
+
+                        <TextView
+                            android:id="@+id/txtSun"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0분"
+                            android:textSize="12sp"
+                            android:textColor="#777777" />
+
+                        <TextView
+                            android:id="@+id/txtSunAchievement"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0.00%"
+                            android:textSize="11sp"
+                            android:textColor="#83A878" />
+                    </LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>
@@ -330,6 +429,7 @@
         </LinearLayout>
     </ScrollView>
 
+    <!-- 하단 메뉴 -->
     <include layout="@layout/bottom_navigation" />
 
 </LinearLayout>

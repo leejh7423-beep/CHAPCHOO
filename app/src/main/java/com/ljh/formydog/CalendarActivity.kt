@@ -1,3 +1,4 @@
+
 package com.ljh.formydog
 
 import android.content.Intent
@@ -42,6 +43,10 @@ class CalendarActivity : AppCompatActivity() {
     private lateinit var diaryImage: ImageView
     private lateinit var saveDiaryButton: Button
     private lateinit var selectPhotoButton: Button
+
+    // 선택한 날짜의 산책 정보
+    private lateinit var diaryWalkTimeText: TextView
+    private lateinit var diaryWalkDistanceText: TextView
 
     // Firebase 연결
     private val auth by lazy {
@@ -106,6 +111,10 @@ class CalendarActivity : AppCompatActivity() {
         diaryImage = findViewById(R.id.imgDiary)
         saveDiaryButton = findViewById(R.id.btnSaveDiary)
         selectPhotoButton = findViewById(R.id.btnSelectPhoto)
+
+        // 산책 시간과 거리 화면 요소 연결
+        diaryWalkTimeText = findViewById(R.id.txtDiaryWalkTime)
+        diaryWalkDistanceText = findViewById(R.id.txtDiaryWalkDistance)
 
         // 선택한 반려견 정보 불러오기
         loadSelectedDog()
@@ -474,9 +483,14 @@ class CalendarActivity : AppCompatActivity() {
             diaryImage.setImageDrawable(null)
             selectedPhotoPath = null
 
+            // 날짜 선택 표시 갱신
             showCalendar()
 
+            // 선택한 날짜의 일기 불러오기
             loadDiary(date)
+
+            // 선택한 날짜의 산책 시간과 거리 불러오기
+            loadWalkSummary(date)
         }
 
         calendarGrid.addView(dateCell, params)
@@ -792,6 +806,135 @@ class CalendarActivity : AppCompatActivity() {
                     "일기를 불러오지 못했습니다: ${error.message}",
                     Toast.LENGTH_SHORT
                 ).show()
+            }
+    }
+
+    // 선택한 날짜의 산책 시간과 거리 불러오기
+    private fun loadWalkSummary(date: String) {
+
+        val userId = auth.currentUser?.uid
+        val dogId = selectedDogId
+
+        if (userId == null || dogId.isNullOrEmpty()) {
+
+            diaryWalkTimeText.text = "산책 시간 00:00:00"
+            diaryWalkDistanceText.text = "산책 거리 0.00km"
+
+            return
+        }
+
+        // 선택한 날짜의 시작 시간 구하기
+        val dateParts = date.split("-")
+
+        val startCalendar = Calendar.getInstance().apply {
+
+            clear()
+
+            set(
+                dateParts[0].toInt(),
+                dateParts[1].toInt() - 1,
+                dateParts[2].toInt(),
+                0, 0, 0
+            )
+        }
+
+        val startOfDay = startCalendar.timeInMillis
+
+        // 다음 날 0시 구하기
+        val endCalendar = startCalendar.clone() as Calendar
+        endCalendar.add(Calendar.DAY_OF_MONTH, 1)
+
+        val endOfDay = endCalendar.timeInMillis
+
+        diaryWalkTimeText.text = "산책 시간 불러오는 중..."
+        diaryWalkDistanceText.text = "산책 거리 불러오는 중..."
+
+        // Firestore에서 해당 반려견의 산책 기록 조회
+        db.collection("users")
+            .document(userId)
+            .collection("walks")
+            .whereEqualTo("dogDocumentId", dogId)
+            .get()
+            .addOnSuccessListener { documents ->
+
+                // 다른 날짜나 반려견을 선택했다면 적용하지 않기
+                if (
+                    selectedDate != date ||
+                    selectedDogId != dogId
+                ) {
+                    return@addOnSuccessListener
+                }
+
+                var totalDuration = 0L
+                var totalDistance = 0.0
+
+                for (document in documents) {
+
+                    // 산책 시작 시간 가져오기
+                    val startTimeValue =
+                        document.get("startTime") as? Number
+                            ?: continue
+
+                    val walkStartTime = startTimeValue.toLong()
+
+                    // 선택한 날짜에 시작한 산책만 합산
+                    if (
+                        walkStartTime >= startOfDay &&
+                        walkStartTime < endOfDay
+                    ) {
+
+                        // 산책 시간은 밀리초 단위
+                        val durationValue =
+                            document.get("duration") as? Number
+
+                        totalDuration +=
+                            durationValue?.toLong() ?: 0L
+
+                        // 산책 거리는 미터 단위
+                        val distanceValue =
+                            document.get("distanceMeters") as? Number
+
+                        totalDistance +=
+                            distanceValue?.toDouble() ?: 0.0
+                    }
+                }
+
+                // 밀리초를 초로 변환
+                val totalSeconds = totalDuration / 1000
+
+                val hours = totalSeconds / 3600
+                val minutes = (totalSeconds % 3600) / 60
+                val seconds = totalSeconds % 60
+
+                // 산책 시간 표시
+                diaryWalkTimeText.text = String.format(
+                    Locale.KOREA,
+                    "산책 시간  %02d:%02d:%02d",
+                    hours,
+                    minutes,
+                    seconds
+                )
+
+                // 미터를 킬로미터로 변환
+                val distanceKm = totalDistance / 1000.0
+
+                // 산책 거리 표시
+                diaryWalkDistanceText.text = String.format(
+                    Locale.KOREA,
+                    "산책 거리  %.2fkm",
+                    distanceKm
+                )
+            }
+            .addOnFailureListener {
+
+                if (
+                    selectedDate == date &&
+                    selectedDogId == dogId
+                ) {
+
+                    diaryWalkTimeText.text = "산책 시간 조회 실패"
+                    diaryWalkDistanceText.text = "산책 거리 조회 실패"
+                }
             }
     }
 

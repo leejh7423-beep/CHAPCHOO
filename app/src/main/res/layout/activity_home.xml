@@ -22,13 +22,13 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="반려견 선택 🐾"
+                android:text="🐾 반려견 선택"
                 android:textColor="#344638"
                 android:textSize="24sp"
                 android:textStyle="bold"
-                android:gravity="center"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="12dp" />
+                android:gravity="start"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="8dp" />
 
             <!-- 등록된 반려견 수 -->
             <TextView
@@ -38,8 +38,8 @@
                 android:text="등록된 반려견 0마리"
                 android:textColor="#777777"
                 android:textSize="14sp"
-                android:gravity="center"
-                android:layout_marginBottom="24dp" />
+                android:gravity="start"
+                android:layout_marginBottom="20dp" />
 
             <!-- 반려견 선택 안내 -->
             <TextView
@@ -51,7 +51,7 @@
                 android:gravity="center"
                 android:layout_marginBottom="16dp" />
 
-            <!-- 반려견 정보 -->
+            <!-- 반려견 정보 영역 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -60,20 +60,28 @@
                 android:padding="20dp"
                 android:background="#F1F7ED">
 
-                <!-- 이전 반려견과 다음 반려견 선택 -->
+                <!-- 반려견 선택 화살표와 사진 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="horizontal">
 
+                    <!-- 왼쪽 화살표 -->
                     <Button
                         android:id="@+id/btnPrevDog"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        android:text="‹"
-                        android:textSize="24sp"
+                        android:text="◀"
+                        android:textSize="18sp"
                         android:textColor="#344638"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:padding="0dp"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:backgroundTint="#C9E5BC" />
 
                     <!-- 반려견 사진 -->
@@ -102,13 +110,21 @@
 
                     </FrameLayout>
 
+                    <!-- 오른쪽 화살표 -->
                     <Button
                         android:id="@+id/btnNextDog"
                         android:layout_width="48dp"
                         android:layout_height="48dp"
-                        android:text="›"
-                        android:textSize="24sp"
+                        android:text="▶"
+                        android:textSize="18sp"
                         android:textColor="#344638"
+                        android:textStyle="bold"
+                        android:gravity="center"
+                        android:padding="0dp"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:backgroundTint="#C9E5BC" />
 
                 </LinearLayout>
@@ -149,27 +165,63 @@
 
             </LinearLayout>
 
-            <!-- 산책 기록 조회 -->
-            <Button
-                android:id="@+id/btnWalkHistory"
+            <!-- 하루 산책 목표 표시 -->
+            <TextView
+                android:id="@+id/txtDailyGoal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="산책 기록 조회"
-                android:textColor="#FFFFFF"
-                android:textSize="16sp"
-                android:backgroundTint="#344638"
-                android:layout_marginTop="24dp" />
+                android:text="하루 산책 목표: 자동 권장 시간"
+                android:textSize="14sp"
+                android:textColor="#526B4F"
+                android:gravity="center"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="2dp" />
 
-            <!-- 반려견 추가 및 관리 -->
-            <Button
-                android:id="@+id/btnAddDog"
+            <!-- 하단 버튼 영역 -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="반려견 추가 및 관리"
-                android:textColor="#344638"
-                android:textSize="16sp"
-                android:backgroundTint="#C9E5BC"
-                android:layout_marginTop="12dp" />
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="8dp"
+                android:background="#FFFFFF"
+                android:layout_marginTop="0dp">
+
+                <!-- 하루 산책 목표 설정 -->
+                <Button
+                    android:id="@+id/btnSetDailyGoal"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="하루 산책 목표 설정"
+                    android:textSize="15sp"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC" />
+
+                <!-- 산책 기록 조회 -->
+                <Button
+                    android:id="@+id/btnWalkHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
+                    android:text="주간 산책 기록 조회"
+                    android:textSize="15sp"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC" />
+
+                <!-- 반려견 추가 및 관리 -->
+                <Button
+                    android:id="@+id/btnAddDog"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
+                    android:text="반려견 추가 및 관리"
+                    android:textSize="15sp"
+                    android:textColor="#344638"
+                    android:backgroundTint="#C9E5BC" />
+
+            </LinearLayout>
 
         </LinearLayout>
 
